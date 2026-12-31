@@ -14,6 +14,8 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import SaveIndicator from "@/components/shared/SaveIndicator";
 import TiptapEditor from "@/components/shared/TiptapEditor";
 import { FileText, Save, Folder } from "lucide-react";
+import Select from "@/components/ui/Select";
+import { useConfirm } from "@/hooks/useConfirm";
 
 export default function CreateArticlePage() {
   return (
@@ -27,6 +29,7 @@ function ArticleEditor() {
   const { user, loading } = useAuth();
   const { success, error } = useToast();
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const searchParams = useSearchParams();
   const isEditorMode = searchParams.get("editor") === "1";
   const draftParam = searchParams.get("draft");
@@ -371,11 +374,14 @@ function ArticleEditor() {
     }
   };
 
-  const handleBack = () => {
+  const handleBack = async () => {
     if (hasUnsavedChanges) {
-      const confirmLeave = window.confirm(
-        "Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?",
-      );
+      const confirmLeave = await confirm({
+        title: "Quitter sans enregistrer",
+        message:
+          "Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?",
+        confirmText: "Quitter",
+      });
       if (!confirmLeave) return;
     }
     router.back();
@@ -393,14 +399,6 @@ function ArticleEditor() {
   const handleTitleChange = useCallback(
     (e) => {
       updateFormData("title", e.target.value);
-    },
-    [updateFormData],
-  );
-
-  // Gestionnaire pour les changements de catégorie
-  const handleCategoryChange = useCallback(
-    (e) => {
-      updateFormData("category", e.target.value);
     },
     [updateFormData],
   );
@@ -447,22 +445,24 @@ function ArticleEditor() {
 
               {/* Sélection de catégorie */}
               <div className="md:w-64">
-                <select
+                <Select
+                  label="Catégorie de l'article"
                   value={formData.category}
-                  onChange={handleCategoryChange}
-                  className="search-input-field cursor-pointer"
-                >
-                  <option value="">
-                    {currentDraftId
-                      ? "Brouillon (non classé)"
-                      : "Sélectionner une catégorie..."}
-                  </option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.slug}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => updateFormData("category", value)}
+                  className="search-input-field w-full"
+                  options={[
+                    {
+                      value: "",
+                      label: currentDraftId
+                        ? "Brouillon (non classé)"
+                        : "Sélectionner une catégorie...",
+                    },
+                    ...categories.map(({ slug, name }) => ({
+                      value: slug,
+                      label: name,
+                    })),
+                  ]}
+                />
               </div>
 
               {/* Informations de l'article */}
@@ -613,6 +613,8 @@ function ArticleEditor() {
           </div>
         </div>
       </div>
+
+      {confirmDialog}
     </div>
   );
 }

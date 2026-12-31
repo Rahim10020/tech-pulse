@@ -20,11 +20,14 @@ import {
   ArrowUpDown,
   Star,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
+import { useConfirm } from "@/hooks/useConfirm";
 
 export default function AdminCategoriesPage() {
   const { user, loading } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
 
   // États principaux
   const [categories, setCategories] = useState([]);
@@ -221,9 +224,12 @@ export default function AdminCategoriesPage() {
   // Supprimer une catégorie
   const handleDeleteCategory = async (category) => {
     if (
-      !confirm(
-        `Êtes-vous sûr de vouloir supprimer la catégorie "${category.name}" ?`,
-      )
+      !(await confirm({
+        title: "Supprimer la catégorie",
+        message: `Êtes-vous sûr de vouloir supprimer la catégorie "${category.name}" ?`,
+        confirmText: "Supprimer",
+        type: "danger",
+      }))
     ) {
       return;
     }
@@ -345,22 +351,24 @@ export default function AdminCategoriesPage() {
             className="input-field pl-10"
           />
 
-          <select
+          <Select
+            label="Trier les catégories"
             value={`${sortBy}-${sortOrder}`}
-            onChange={(e) => {
-              const [field, order] = e.target.value.split("-");
+            onChange={(value) => {
+              const [field, order] = value.split("-");
               setSortBy(field);
               setSortOrder(order);
             }}
-            className="input-field min-w-[160px]"
-          >
-            <option value="name-asc">Nom A-Z</option>
-            <option value="name-desc">Nom Z-A</option>
-            <option value="articles-desc">Plus d&apos;articles</option>
-            <option value="articles-asc">Moins d&apos;articles</option>
-            <option value="createdAt-desc">Plus récentes</option>
-            <option value="createdAt-asc">Plus anciennes</option>
-          </select>
+            wrapperClassName="min-w-[200px]"
+            options={[
+              { value: "name-asc", label: "Nom A-Z" },
+              { value: "name-desc", label: "Nom Z-A" },
+              { value: "articles-desc", label: "Plus d'articles" },
+              { value: "articles-asc", label: "Moins d'articles" },
+              { value: "createdAt-desc", label: "Plus récentes" },
+              { value: "createdAt-asc", label: "Plus anciennes" },
+            ]}
+          />
         </div>
 
         {/* Liste des catégories */}
@@ -651,6 +659,8 @@ export default function AdminCategoriesPage() {
           </div>
         </div>
       )}
+
+      {confirmDialog}
     </div>
   );
 }

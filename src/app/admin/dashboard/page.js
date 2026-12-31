@@ -47,6 +47,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui";
+import Select from "@/components/ui/Select";
 
 const ROLE_LABELS = {
   admin: "Admin",
@@ -983,16 +984,18 @@ export default function AdminDashboard() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="input-field"
                 />
-                <select
+                <Select
+                  label="Filtrer par rôle"
                   value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
-                  className="input-field cursor-pointer max-w-xs"
-                >
-                  <option value="all">Tous les rôles</option>
-                  <option value="admin">Administrateurs</option>
-                  <option value="publisher">Rédacteurs</option>
-                  <option value="reader">Lecteurs</option>
-                </select>
+                  onChange={setRoleFilter}
+                  wrapperClassName="w-full max-w-xs"
+                  options={[
+                    { value: "all", label: "Tous les rôles" },
+                    { value: "admin", label: "Administrateurs" },
+                    { value: "publisher", label: "Rédacteurs" },
+                    { value: "reader", label: "Lecteurs" },
+                  ]}
+                />
               </div>
 
               {usersLoading ? (

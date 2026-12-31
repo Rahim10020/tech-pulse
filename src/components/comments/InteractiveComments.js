@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fr } from "date-fns/locale";
+import Select from "@/components/ui/Select";
 
 export default function InteractiveComments({
   articleSlug,
@@ -364,15 +365,18 @@ export default function InteractiveComments({
           Commentaires ({totalCount || 0})
         </h3>
 
-        <select
+        <Select
+          label="Trier les commentaires"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          className="w-34 cursor-pointer pt-3 pb-3 pl-3 text-sm border-gray-300"
-        >
-          <option value="newest">Plus récents</option>
-          <option value="oldest">Plus anciens</option>
-          <option value="popular">Plus populaires</option>
-        </select>
+          onChange={setSortBy}
+          className="special-input-field"
+          wrapperClassName="min-w-[170px]"
+          options={[
+            { value: "newest", label: "Plus récents" },
+            { value: "oldest", label: "Plus anciens" },
+            { value: "popular", label: "Plus populaires" },
+          ]}
+        />
       </div>
 
       {/* Formulaire de nouveau commentaire */}

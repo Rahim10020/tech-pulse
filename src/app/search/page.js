@@ -21,6 +21,7 @@ import {
   Heart,
   MessageCircle,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
 
 export default function SearchPage() {
   return (
@@ -323,70 +324,64 @@ function SearchContent() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div>
                   <label className="h6-title text-gray-700 mb-2">Période</label>
-                  <select
+                  <Select
+                    label="Période"
                     value={filters.dateRange}
-                    onChange={(e) =>
-                      setFilters({ ...filters, dateRange: e.target.value })
-                    }
-                    className="input-field"
-                  >
-                    <option value="all">Toute période</option>
-                    <option value="week">Cette semaine</option>
-                    <option value="month">Ce mois</option>
-                    <option value="year">Cette année</option>
-                  </select>
+                    onChange={(value) => setFilters({ ...filters, dateRange: value })}
+                    options={[
+                      { value: "all", label: "Toute période" },
+                      { value: "week", label: "Cette semaine" },
+                      { value: "month", label: "Ce mois" },
+                      { value: "year", label: "Cette année" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="h6-title text-gray-700 mb-2">
                     Trier par
                   </label>
-                  <select
+                  <Select
+                    label="Trier par"
                     value={filters.sortBy}
-                    onChange={(e) =>
-                      setFilters({ ...filters, sortBy: e.target.value })
-                    }
-                    className="input-field"
-                  >
-                    <option value="relevance">Pertinence</option>
-                    <option value="date">Date</option>
-                    <option value="popularity">Popularité</option>
-                    <option value="views">Vues</option>
-                  </select>
+                    onChange={(value) => setFilters({ ...filters, sortBy: value })}
+                    options={[
+                      { value: "relevance", label: "Pertinence" },
+                      { value: "date", label: "Date" },
+                      { value: "popularity", label: "Popularité" },
+                      { value: "views", label: "Vues" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="h6-title text-gray-700 mb-2">
                     Catégorie
                   </label>
-                  <select
+                  <Select
+                    label="Catégorie"
                     value={filters.category}
-                    onChange={(e) =>
-                      setFilters({ ...filters, category: e.target.value })
-                    }
-                    className="input-field"
-                  >
-                    <option value="all">Toutes</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.slug}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(value) => setFilters({ ...filters, category: value })}
+                    options={[
+                      { value: "all", label: "Toutes" },
+                      ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="h6-title text-gray-700 mb-2">Type</label>
-                  <select
+                  <Select
+                    label="Type de résultat"
                     value={activeTab}
-                    onChange={(e) => setActiveTab(e.target.value)}
-                    className="input-field"
-                  >
-                    <option value="all">Tout</option>
-                    <option value="articles">Articles</option>
-                    <option value="authors">Auteurs</option>
-                    <option value="categories">Catégories</option>
-                  </select>
+                    onChange={setActiveTab}
+                    options={[
+                      { value: "all", label: "Tout" },
+                      { value: "articles", label: "Articles" },
+                      { value: "authors", label: "Auteurs" },
+                      { value: "categories", label: "Catégories" },
+                    ]}
+                  />
                 </div>
               </div>
             </div>
