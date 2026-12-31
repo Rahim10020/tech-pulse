@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/site-settings";
 
 // GET - Récupérer les commentaires d'un article
 export async function GET(request, { params }) {
@@ -14,7 +15,7 @@ export async function GET(request, { params }) {
 
     // Vérifier que l'article existe par slug
     const article = await prisma.article.findUnique({
-      where: { slug: slug },
+      where: { slug, published: true },
     });
 
     if (!article) {
@@ -120,10 +121,19 @@ export async function POST(request, { params }) {
       return NextResponse.json({ error: "Token invalide" }, { status: 401 });
     }
 
+    // L'admin peut fermer les commentaires dans les réglages du site
+    const { allowComments } = await getSiteSettings();
+    if (!allowComments) {
+      return NextResponse.json(
+        { error: "Les commentaires sont fermés pour le moment" },
+        { status: 403 },
+      );
+    }
+
     const { content, parentId } = await request.json();
 
     // Validation
-    if (!content || content.trim().length === 0) {
+    if (typeof content !== "string" || content.trim().length === 0) {
       return NextResponse.json(
         { error: "Le contenu du commentaire est requis" },
         { status: 400 },
@@ -139,7 +149,7 @@ export async function POST(request, { params }) {
 
     // Vérifier que l'article existe par slug
     const article = await prisma.article.findUnique({
-      where: { slug: slug },
+      where: { slug, published: true },
     });
 
     if (!article) {

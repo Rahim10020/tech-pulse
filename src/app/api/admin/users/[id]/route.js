@@ -1,13 +1,13 @@
 // src/app/api/admin/users/[id]/route.js - API pour modifier un utilisateur spécifique
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
-import { isAdmin } from "@/lib/auth-roles";
+import { ROLES, isAdmin } from "@/lib/auth-roles";
 import { prisma } from "@/lib/prisma";
 
 // PATCH - Modifier un utilisateur (admin seulement)
 export async function PATCH(request, { params }) {
   try {
-    const { id } = params;
+    const { id } = await params;
     const updateData = await request.json();
 
     // Vérifier l'authentification admin
@@ -45,6 +45,13 @@ export async function PATCH(request, { params }) {
         { error: "Utilisateur non trouvé" },
         { status: 404 },
       );
+    }
+
+    if (
+      updateData.role !== undefined &&
+      !Object.values(ROLES).includes(updateData.role)
+    ) {
+      return NextResponse.json({ error: "Rôle inconnu" }, { status: 400 });
     }
 
     // Empêcher un admin de se rétrograder lui-même
@@ -94,7 +101,7 @@ export async function PATCH(request, { params }) {
 // DELETE - Supprimer un utilisateur (admin seulement)
 export async function DELETE(request, { params }) {
   try {
-    const { id } = params;
+    const { id } = await params;
 
     // Vérifier l'authentification admin
     const token = request.cookies.get("token")?.value;

@@ -1,18 +1,36 @@
 // lib/auth-db.js - Corrections pour inclure le rôle partout
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { normalizeWebsite, safeImageUrl } from "@/lib/sanitize";
+
+// Même forme pour tous les emails : sans espace et en minuscules
+export function normalizeEmail(email) {
+  return typeof email === "string" ? email.trim().toLowerCase() : "";
+}
+
+// Retrouver l'identifiant d'un compte par email, sans tenir compte des majuscules
+// (les anciens comptes ont pu être enregistrés avec des majuscules)
+async function findUserIdByEmail(email) {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return null;
+
+  const [user] = await prisma.$queryRaw`
+    SELECT "id" FROM "users"
+    WHERE lower("email") = ${normalized}
+    ORDER BY ("email" = ${normalized}) DESC, "id" ASC
+    LIMIT 1
+  `;
+  return user?.id ?? null;
+}
 
 // Créer un nouvel utilisateur avec rôle par défaut
 export async function createUser(userData) {
   try {
-    const { username, email, password } = userData;
+    const { username, password } = userData;
+    const email = normalizeEmail(userData.email);
 
     // Vérifier si l'email existe déjà
-    const existingEmail = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingEmail) {
+    if (await findUserIdByEmail(email)) {
       return { success: false, error: "Cet email est déjà utilisé" };
     }
 
@@ -54,14 +72,16 @@ export async function createUser(userData) {
   }
 }
 
-// Vérifier les identifiants avec logs de debug
+// Vérifier les identifiants
 export async function verifyCredentials(email, password) {
   try {
-    console.log("🔍 Verifying credentials for:", email);
+    const userId = await findUserIdByEmail(email);
+    if (!userId) {
+      return { success: false, error: "Identifiants invalides" };
+    }
 
-    // Récupérer l'utilisateur par email
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { id: userId },
       select: {
         id: true,
         username: true,
@@ -74,34 +94,16 @@ export async function verifyCredentials(email, password) {
       },
     });
 
-    if (!user) {
-      console.log("❌ User not found for email:", email);
-      return { success: false, error: "Identifiants invalides" };
-    }
-
-    console.log("👤 User found:", {
-      id: user.id,
-      email: user.email,
-      role: user.role,
-      hasRole: !!user.role,
-    });
-
-    // Vérifier le mot de passe
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    // Un compte créé avec Google n'a pas de mot de passe
+    const isPasswordValid =
+      !!user?.password && (await bcrypt.compare(password, user.password));
 
     if (!isPasswordValid) {
-      console.log("❌ Invalid password for user:", user.id);
       return { success: false, error: "Identifiants invalides" };
     }
 
     //  Retourner l'utilisateur sans le mot de passe MAIS avec le rôle
     const { password: _, ...userWithoutPassword } = user;
-
-    console.log(" Credentials verified successfully:", {
-      userId: userWithoutPassword.id,
-      role: userWithoutPassword.role,
-      email: userWithoutPassword.email,
-    });
 
     return { success: true, user: userWithoutPassword };
   } catch (error) {
@@ -143,8 +145,11 @@ export async function getUserById(userId) {
 // Récupérer un utilisateur par son email avec le rôle
 export async function getUserByEmail(email) {
   try {
+    const userId = await findUserIdByEmail(email);
+    if (!userId) return null;
+
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { id: userId },
       select: {
         id: true,
         username: true,
@@ -168,19 +173,47 @@ export async function getUserByEmail(email) {
   }
 }
 
+// Champs du profil modifiables et leur longueur maximale en base
+const PROFILE_FIELDS = {
+  bio: 2000,
+  location: 100,
+  website: 255,
+  twitter: 100,
+  linkedin: 255,
+  github: 255,
+  avatar: 2000,
+};
+
 // Mettre à jour le profil utilisateur (garder le rôle dans la réponse)
 export async function updateUserProfile(userId, profileData) {
   try {
     // Filtrer les champs autorisés pour la mise à jour
-    const allowedFields = {
-      ...(profileData.bio && { bio: profileData.bio }),
-      ...(profileData.location && { location: profileData.location }),
-      ...(profileData.website && { website: profileData.website }),
-      ...(profileData.twitter && { twitter: profileData.twitter }),
-      ...(profileData.linkedin && { linkedin: profileData.linkedin }),
-      ...(profileData.github && { github: profileData.github }),
-      ...(profileData.avatar && { avatar: profileData.avatar }),
-    };
+    // Un champ vidé par l'utilisateur est bien effacé (null)
+    const allowedFields = {};
+    for (const [field, maxLength] of Object.entries(PROFILE_FIELDS)) {
+      const value = profileData[field];
+      if (value === undefined) continue;
+
+      const text = typeof value === "string" ? value.trim() : "";
+      if (text.length > maxLength) {
+        return {
+          success: false,
+          error: `Un des champs est trop long (${maxLength} caractères maximum)`,
+        };
+      }
+      allowedFields[field] = text || null;
+    }
+
+    if (allowedFields.website) {
+      allowedFields.website = normalizeWebsite(allowedFields.website);
+      if (!allowedFields.website) {
+        return { success: false, error: "L'adresse du site web est invalide" };
+      }
+    }
+
+    if (allowedFields.avatar) {
+      allowedFields.avatar = safeImageUrl(allowedFields.avatar);
+    }
 
     const user = await prisma.user.update({
       where: { id: parseInt(userId) },
@@ -224,6 +257,14 @@ export async function changeUserPassword(userId, currentPassword, newPassword) {
       return { success: false, error: "Utilisateur non trouvé" };
     }
 
+    if (!user.password) {
+      return {
+        success: false,
+        error:
+          "Ce compte n'a pas encore de mot de passe. Utilisez « Mot de passe oublié » pour en créer un.",
+      };
+    }
+
     // Vérifier le mot de passe actuel
     const isCurrentPasswordValid = await bcrypt.compare(
       currentPassword,
@@ -257,16 +298,14 @@ export async function changeUserPassword(userId, currentPassword, newPassword) {
 
 export async function isEmailAvailable(email, excludeUserId = null) {
   try {
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
+    const existingUserId = await findUserIdByEmail(email);
 
-    if (!existingUser) {
+    if (!existingUserId) {
       return true;
     }
 
     // Si on exclut un utilisateur (pour les mises à jour)
-    if (excludeUserId && existingUser.id === parseInt(excludeUserId)) {
+    if (excludeUserId && existingUserId === parseInt(excludeUserId)) {
       return true;
     }
 

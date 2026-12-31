@@ -3,11 +3,12 @@ import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { isAdmin } from "@/lib/auth-roles";
 import { prisma } from "@/lib/prisma";
+import { sanitizeArticleHtml } from "@/lib/sanitize";
 
 // GET - Récupérer un article spécifique (admin)
 export async function GET(request, { params }) {
   try {
-    const { id } = params;
+    const { id } = await params;
 
     // Vérifier l'authentification admin
     const token = request.cookies.get("token")?.value;
@@ -97,7 +98,7 @@ export async function GET(request, { params }) {
 // PUT - Mettre à jour un article (admin)
 export async function PUT(request, { params }) {
   try {
-    const { id } = params;
+    const { id } = await params;
 
     // Vérifier l'authentification admin
     const token = request.cookies.get("token")?.value;
@@ -139,15 +140,17 @@ export async function PUT(request, { params }) {
     const updateData = await request.json();
     const {
       title,
-      content,
       description,
       category,
-      tags = [],
       readTime,
       featured,
       published,
       publishNow = false,
     } = updateData;
+    const content =
+      updateData.content === undefined
+        ? undefined
+        : sanitizeArticleHtml(updateData.content);
 
     // Validation
     if (title !== undefined && !title?.trim()) {
@@ -157,7 +160,7 @@ export async function PUT(request, { params }) {
       );
     }
 
-    if (content !== undefined && !content?.trim()) {
+    if (content !== undefined && !content.trim()) {
       return NextResponse.json(
         { error: "Le contenu ne peut pas être vide" },
         { status: 400 },
@@ -315,7 +318,7 @@ export async function PUT(request, { params }) {
 // DELETE - Supprimer un article (admin)
 export async function DELETE(request, { params }) {
   try {
-    const { id } = params;
+    const { id } = await params;
 
     // Vérifier l'authentification admin
     const token = request.cookies.get("token")?.value;

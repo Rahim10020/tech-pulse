@@ -2,6 +2,16 @@ import { NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import { isAdmin } from '@/lib/auth-roles';
 import { prisma } from '@/lib/prisma';
+import { getSiteSettings } from '@/lib/site-settings';
+
+// Réglages modifiables depuis le tableau de bord
+const TEXT_SETTINGS = [
+  'siteName', 'siteDescription', 'siteUrl',
+  'contactEmail', 'contactPhone', 'contactAddress',
+  'socialTwitter', 'socialLinkedin', 'socialGithub',
+  'analyticsCode', 'seoTitle', 'seoDescription', 'seoKeywords'
+];
+const BOOLEAN_SETTINGS = ['maintenanceMode', 'allowComments', 'allowRegistration'];
 
 // GET - Récupérer les paramètres du site
 export async function GET(request) {
@@ -34,21 +44,7 @@ export async function GET(request) {
       );
     }
 
-    // Récupérer les paramètres (prendre le premier enregistrement ou créer par défaut)
-    let settings = await prisma.siteSettings.findFirst();
-
-    if (!settings) {
-      // Créer des paramètres par défaut
-      settings = await prisma.siteSettings.create({
-        data: {
-          siteName: 'pixelpulse',
-          siteDescription: 'Blog technologique moderne',
-          allowComments: true,
-          allowRegistration: true,
-          maintenanceMode: false
-        }
-      });
-    }
+    const settings = await getSiteSettings();
 
     return NextResponse.json({
       settings
@@ -94,29 +90,25 @@ export async function PUT(request) {
       );
     }
 
-    const updateData = await request.json();
+    const body = await request.json();
 
-    // Récupérer les paramètres existants ou créer par défaut
-    let settings = await prisma.siteSettings.findFirst();
-
-    if (!settings) {
-      // Créer de nouveaux paramètres
-      settings = await prisma.siteSettings.create({
-        data: {
-          ...updateData,
-          siteName: updateData.siteName || 'pixelpulse',
-          allowComments: updateData.allowComments !== undefined ? updateData.allowComments : true,
-          allowRegistration: updateData.allowRegistration !== undefined ? updateData.allowRegistration : true,
-          maintenanceMode: updateData.maintenanceMode !== undefined ? updateData.maintenanceMode : false
-        }
-      });
-    } else {
-      // Mettre à jour les paramètres existants
-      settings = await prisma.siteSettings.update({
-        where: { id: settings.id },
-        data: updateData
-      });
+    // Ne garder que les réglages connus, avec le bon type
+    const updateData = {};
+    for (const field of TEXT_SETTINGS) {
+      if (body[field] === undefined) continue;
+      updateData[field] = typeof body[field] === 'string' ? body[field].trim() || null : null;
     }
+    for (const field of BOOLEAN_SETTINGS) {
+      if (typeof body[field] === 'boolean') updateData[field] = body[field];
+    }
+    // Le nom du site est obligatoire
+    if (!updateData.siteName) delete updateData.siteName;
+
+    const { id } = await getSiteSettings();
+    const settings = await prisma.siteSettings.update({
+      where: { id },
+      data: updateData
+    });
 
     return NextResponse.json({
       success: true,

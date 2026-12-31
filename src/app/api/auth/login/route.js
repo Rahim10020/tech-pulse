@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { verifyCredentials } from '@/lib/auth-db';
 import { createToken } from '@/lib/auth';
+import { withRateLimit } from '@/lib/rate-limit';
 export const runtime = 'nodejs';
 
 /**
@@ -10,10 +11,8 @@ async function loginHandler(request) {
   try {
     const { email, password } = await request.json();
 
-    console.log("🔐 Login attempt for:", email);
-
     // Validation des données
-    if (!email || !password) {
+    if (!email || !password || typeof password !== 'string') {
       return NextResponse.json({ success: false, error: 'Email et mot de passe requis', code: 'MISSING_CREDENTIALS' }, { status: 400 });
     }
 
@@ -21,7 +20,6 @@ async function loginHandler(request) {
     const result = await verifyCredentials(email, password);
 
     if (!result.success) {
-      console.log("❌ Login failed:", result.error);
       return NextResponse.json({ success: false, error: result.error, code: 'INVALID_CREDENTIALS' }, { status: 401 });
     }
 
@@ -56,5 +54,4 @@ async function loginHandler(request) {
 }
 
 // ✅ APPLIQUER LE RATE LIMITING
-import { withRateLimit } from '@/lib/rate-limit';
 export const POST = withRateLimit('auth')(loginHandler);

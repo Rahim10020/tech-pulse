@@ -1,6 +1,6 @@
 // lib/api-auth.js - Authentication utilities for API routes
 import { verifyToken } from '@/lib/auth';
-import { isAdmin } from '@/lib/auth-roles';
+import { hasPermission, isAdmin } from '@/lib/auth-roles';
 import { prisma } from '@/lib/prisma';
 import { authErrorResponse, forbiddenErrorResponse, errorResponse } from '@/lib/api-response';
 
@@ -79,6 +79,10 @@ export function withAuth(handler, options = {}) {
             const user = options.requireAdmin
                 ? await requireAdmin(request)
                 : await requireUser(request);
+
+            if (options.permission && !hasPermission(user, options.permission)) {
+                return forbiddenErrorResponse('Votre compte ne permet pas cette action');
+            }
 
             // Add user to request object
             request.user = user;

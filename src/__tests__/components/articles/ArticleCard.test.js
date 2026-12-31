@@ -10,7 +10,7 @@ describe('ArticleCard', () => {
     readTime: '5 min',
     imageColor: 'bg-blue-100',
     href: '/articles/test-article',
-    author: { name: 'John Doe' },
+    author: { username: 'John Doe' },
     publishedAt: '2024-01-15',
     category: { name: 'Tech' }
   }

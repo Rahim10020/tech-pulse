@@ -6,6 +6,13 @@ import { TextEncoder, TextDecoder } from 'util'
 global.TextEncoder = TextEncoder
 global.TextDecoder = TextDecoder
 
+// jsdom n'a pas IntersectionObserver, utilisé par framer-motion (whileInView)
+global.IntersectionObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 // Mock de Next.js router
 jest.mock('next/router', () => ({
   useRouter() {

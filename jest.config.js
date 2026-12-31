@@ -25,4 +25,16 @@ const customJestConfig = {
   coverageReporters: ['text', 'lcov', 'html'],
 }
 
-module.exports = createJestConfig(customJestConfig)
+// Paquets publiés en modules ES, à convertir pour Jest (utilisés par sanitize-html)
+const esModules = ['htmlparser2', 'domhandler', 'domutils', 'dom-serializer', 'domelementtype', 'entities']
+
+module.exports = async () => {
+  const config = await createJestConfig(customJestConfig)()
+  return {
+    ...config,
+    transformIgnorePatterns: [
+      `/node_modules/(?!(${esModules.join('|')})/)`,
+      '^.+\\.module\\.(css|sass|scss)$',
+    ],
+  }
+}

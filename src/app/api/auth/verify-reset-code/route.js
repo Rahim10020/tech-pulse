@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getUserByEmail } from '@/lib/auth-db';
+import { withRateLimit } from '@/lib/rate-limit';
+import { checkResetCode } from '@/lib/password-reset';
 export const runtime = 'nodejs';
-import { isExpired } from '@/lib/utils';
 
-export async function POST(request) {
+async function verifyResetCodeHandler(request) {
     try {
         const { email, code } = await request.json();
 
         // Validation des données
-        if (!email || !code) {
+        if (!email || !code || typeof email !== 'string') {
             return NextResponse.json(
                 {
                     error: 'Email et code requis',
@@ -29,16 +30,11 @@ export async function POST(request) {
             );
         }
 
-        // Rechercher le code dans la base de données
-        const resetCode = await prisma.passwordResetCode.findFirst({
-            where: {
-                email: email.toLowerCase().trim(),
-                code: code,
-                used: false
-            }
-        });
+        // Le code n'est pas consommé ici : il servira à changer le mot de passe
+        const user = await getUserByEmail(email);
+        const codeId = user ? await checkResetCode(user.email, String(code)) : null;
 
-        if (!resetCode) {
+        if (!codeId) {
             return NextResponse.json(
                 {
                     error: 'Code invalide ou expiré',
@@ -48,27 +44,10 @@ export async function POST(request) {
             );
         }
 
-        // Vérifier si le code n'a pas expiré
-        if (isExpired(resetCode.expiresAt)) {
-            return NextResponse.json(
-                {
-                    error: 'Code expiré',
-                    code: 'EXPIRED_CODE'
-                },
-                { status: 400 }
-            );
-        }
-
-        // Marquer le code comme utilisé
-        await prisma.passwordResetCode.update({
-            where: { id: resetCode.id },
-            data: { used: true }
-        });
-
         return NextResponse.json({
             success: true,
             message: 'Code vérifié avec succès',
-            email: resetCode.email
+            email: user.email
         });
 
     } catch (error) {
@@ -82,3 +61,6 @@ export async function POST(request) {
         );
     }
 }
+
+// ✅ APPLIQUER LE RATE LIMITING
+export const POST = withRateLimit('reset-password')(verifyResetCodeHandler);

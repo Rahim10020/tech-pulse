@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { safeImageUrl, sanitizeArticleHtml } from "@/lib/sanitize";
 
 // lib/articles.js
 
@@ -10,7 +11,6 @@ const includeRelations = {
       username: true,
       avatar: true,
       bio: true,
-      email: true,
     },
   },
   category: {
@@ -151,7 +151,7 @@ export async function getArticleBySlug(slug, userId = null) {
     // Formatter la réponse avec les nouvelles données
     return {
       ...article,
-      likes: article._count.likes, // Nombre total de likes
+      content: sanitizeArticleHtml(article.content),
       likesCount: article._count.likes, // Ajout explicite
       isLikedByUser, // État du like pour l'utilisateur
       commentsCount: article._count.comments,
@@ -198,6 +198,7 @@ export async function getArticleById(id) {
 
     return {
       ...article,
+      content: sanitizeArticleHtml(article.content),
       likes: article._count.likes,
       commentsCount: article._count.comments,
       publishedAt: article.publishedAt.toISOString().split("T")[0],
@@ -382,7 +383,7 @@ export async function searchArticles(query, limit = 10) {
           },
           {
             author: {
-              name: {
+              username: {
                 contains: searchTerm,
                 mode: "insensitive",
               },
@@ -650,12 +651,13 @@ export async function createDraft(draftData) {
   try {
     const {
       title = "Brouillon sans titre",
-      content = "",
       description = "",
       category,
       readTime,
       authorId,
     } = draftData;
+
+    const content = sanitizeArticleHtml(draftData.content);
 
     // Validation minimale pour les brouillons
     if (!title.trim() && !content.trim()) {
@@ -750,15 +752,15 @@ export async function createArticle(articleData) {
   try {
     const {
       title,
-      content,
       description,
       category,
-      tags = [],
       readTime,
       featured = false,
       imageUrl,
       authorId,
     } = articleData;
+
+    const content = sanitizeArticleHtml(articleData.content);
 
     // Validation stricte pour les articles publiés
     if (!title?.trim()) {
@@ -768,7 +770,7 @@ export async function createArticle(articleData) {
       };
     }
 
-    if (!content?.trim()) {
+    if (!content.trim()) {
       return {
         success: false,
         error: "Le contenu est requis",
@@ -805,7 +807,7 @@ export async function createArticle(articleData) {
         content: content.trim(),
         description: description?.trim() || null,
         readTime: readTime || null,
-        imageUrl: imageUrl || null,
+        imageUrl: safeImageUrl(imageUrl),
         featured,
         published: true,
         publishedAt: new Date(),
@@ -990,13 +992,15 @@ export async function updateDraft(articleId, authorId, updateData) {
       where: { id: parseInt(articleId) },
       data: {
         ...(title !== undefined && { title: title.trim() }),
-        ...(content !== undefined && { content: content.trim() }),
+        ...(content !== undefined && {
+          content: sanitizeArticleHtml(content).trim(),
+        }),
         ...(description !== undefined && {
           description: description?.trim() || null,
         }),
         ...(readTime && { readTime }),
         ...(featured !== undefined && { featured }),
-        ...(imageUrl !== undefined && { imageUrl: imageUrl || null }),
+        ...(imageUrl !== undefined && { imageUrl: safeImageUrl(imageUrl) }),
         ...(categoryId && { categoryId }),
         updatedAt: new Date(),
       },

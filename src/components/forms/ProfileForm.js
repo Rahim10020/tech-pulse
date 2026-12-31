@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Input } from "@/components/ui/Input";
+import { validatePassword } from "@/lib/validations";
 
 export default function ProfileForm({
   initialData,
@@ -76,9 +77,9 @@ export default function ProfileForm({
 
     if (!passwordData.newPassword) {
       newErrors.newPassword = "Le nouveau mot de passe est requis";
-    } else if (passwordData.newPassword.length < 6) {
-      newErrors.newPassword =
-        "Le mot de passe doit contenir au moins 6 caractères";
+    } else {
+      const { isValid, errors } = validatePassword(passwordData.newPassword);
+      if (!isValid) newErrors.newPassword = errors[0];
     }
 
     if (!passwordData.confirmPassword) {

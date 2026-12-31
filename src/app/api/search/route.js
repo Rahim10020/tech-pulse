@@ -5,6 +5,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { validatePaginationParams } from "@/lib/validation-utils";
+import { PUBLIC_USER_SELECT } from "@/lib/public-user";
 export const runtime = "nodejs";
 
 export async function GET(request) {
@@ -222,7 +223,8 @@ export async function GET(request) {
       const [authors, authorsCount] = await Promise.all([
         prisma.user.findMany({
           where: authorsWhere,
-          include: {
+          select: {
+            ...PUBLIC_USER_SELECT,
             _count: {
               select: {
                 articles: {

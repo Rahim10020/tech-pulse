@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createToken } from "@/lib/auth";
 import { createUser } from "@/lib/auth-db";
 import { withRateLimit } from "@/lib/rate-limit";
+import { getSiteSettings } from "@/lib/site-settings";
 import {
   validateEmail,
   validatePassword,
@@ -35,8 +36,24 @@ async function signupHandler(request) {
   try {
     const { username, email, password } = await request.json();
 
+    // L'admin peut fermer les inscriptions dans les réglages du site
+    const { allowRegistration } = await getSiteSettings();
+    if (!allowRegistration) {
+      return NextResponse.json(
+        {
+          error: "Les inscriptions sont fermées pour le moment",
+          code: "REGISTRATION_CLOSED",
+        },
+        { status: 403 },
+      );
+    }
+
     // Validation des données
-    if (!username || !email || !password) {
+    if (
+      ![username, email, password].every(
+        (value) => typeof value === "string" && value,
+      )
+    ) {
       return NextResponse.json(
         {
           error: "Tous les champs sont requis",
@@ -47,7 +64,7 @@ async function signupHandler(request) {
     }
 
     // Validation de l'email avec la fonction centralisée
-    if (!validateEmail(email)) {
+    if (!validateEmail(email.trim())) {
       return NextResponse.json(
         {
           error: "Format d'email invalide",

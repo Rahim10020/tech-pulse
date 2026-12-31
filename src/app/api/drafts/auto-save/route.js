@@ -1,37 +1,18 @@
-
-// ==========================================
-// 2. app/api/drafts/auto-save/route.js - CORRIGÉ
-// ==========================================
+// app/api/drafts/auto-save/route.js - Sauvegarde automatique des brouillons
 import { NextResponse } from 'next/server';
-import { verifyToken } from '@/lib/auth';
+import { withAuth } from '@/lib/api-auth';
+import { PERMISSIONS } from '@/lib/auth-roles';
 import { updateOrCreateDraft } from '@/lib/articles';
 
-export async function POST(request) {
+async function autoSaveHandler(request) {
   try {
-    const token = request.cookies.get('token')?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { error: 'Non authentifié' },
-        { status: 401 }
-      );
-    }
-
-    const decoded = await verifyToken(token);
-    if (!decoded) {
-      return NextResponse.json(
-        { error: 'Token invalide' },
-        { status: 401 }
-      );
-    }
-
     const { existingDraftId, ...draftData } = await request.json();
 
     // L'auto-save sauvegarde TOUJOURS en brouillon
     const result = await updateOrCreateDraft(
       {
         ...draftData,
-        authorId: decoded.userId
+        authorId: request.user.id
       },
       existingDraftId ? parseInt(existingDraftId) : null
     );
@@ -57,3 +38,5 @@ export async function POST(request) {
     );
   }
 }
+
+export const POST = withAuth(autoSaveHandler, { permission: PERMISSIONS.CREATE_ARTICLE });

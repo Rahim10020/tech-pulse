@@ -38,7 +38,7 @@ Visit the deployed application on Vercel: [PixelPulse Blog](https://pixelpulse-b
 ### Administration and security
 
 - Manage users, articles, categories, and application settings.
-- Configure an administrator account with the provided setup scripts.
+- Configure an administrator account with the setup script (`ADMIN_EMAIL=you@example.com npm run setup-admin`).
 - Protect sensitive routes and API endpoints.
 - Apply rate limiting and request slow-down controls.
 - Sanitize uploaded filenames and validate uploaded file types.
@@ -147,7 +147,7 @@ Never commit `.env.local`, database credentials, authentication secrets, or stor
 | `npm run test:e2e:ui` | Open the Playwright test UI |
 | `npm run test:ci` | Run the CI test and coverage command |
 | `npm run db:init-settings` | Initialize application settings |
-| `npm run setup-admin` | Configure an administrator account |
+| `npm run setup-admin` | Configure an administrator account (needs `ADMIN_EMAIL`) |
 | `npm run create-categories` | Create the default article categories |
 | `npm run generate-jwt` | Generate a JWT secret |
 | `npm run migrate-singleton` | Run the singleton migration utility |

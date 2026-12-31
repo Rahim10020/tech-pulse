@@ -2,7 +2,6 @@
 import { SignJWT, jwtVerify } from "jose";
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -176,7 +175,6 @@ export function withAuth(handler) {
 
 // NextAuth configuration
 export const authOptions = {
-  adapter: PrismaAdapter(prisma),
   providers: [
     // Only include Google provider if credentials are properly configured
     ...(process.env.GOOGLE_CLIENT_ID &&

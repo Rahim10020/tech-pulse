@@ -1,16 +1,25 @@
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
-export const runtime = 'nodejs';
 import bcrypt from 'bcryptjs';
+import { getUserByEmail } from '@/lib/auth-db';
 import { withRateLimit } from '@/lib/rate-limit';
-import { isExpired } from '@/lib/utils';
+import { checkResetCode, consumeResetCode } from '@/lib/password-reset';
+import { validatePassword } from '@/lib/validations';
+export const runtime = 'nodejs';
+
+const invalidCodeResponse = () => NextResponse.json(
+    {
+        error: 'Code invalide ou expiré',
+        code: 'INVALID_CODE'
+    },
+    { status: 400 }
+);
 
 async function resetPasswordHandler(request) {
     try {
         const { email, code, password } = await request.json();
 
         // Validation des données
-        if (!email || !code || !password) {
+        if (!email || !code || !password || typeof email !== 'string' || typeof password !== 'string') {
             return NextResponse.json(
                 {
                     error: 'Email, code et mot de passe requis',
@@ -20,11 +29,12 @@ async function resetPasswordHandler(request) {
             );
         }
 
-        // Validation du mot de passe
-        if (password.length < 8) {
+        // Validation du mot de passe, avec les mêmes règles qu'à l'inscription
+        const passwordValidation = validatePassword(password);
+        if (!passwordValidation.isValid) {
             return NextResponse.json(
                 {
-                    error: 'Le mot de passe doit contenir au moins 8 caractères',
+                    error: passwordValidation.errors.join(', '),
                     code: 'WEAK_PASSWORD'
                 },
                 { status: 400 }
@@ -43,64 +53,14 @@ async function resetPasswordHandler(request) {
         }
 
         // Vérifier le code
-        const resetCode = await prisma.passwordResetCode.findFirst({
-            where: {
-                email: email.toLowerCase().trim(),
-                code: code,
-                used: false
-            }
-        });
+        const user = await getUserByEmail(email);
+        const codeId = user ? await checkResetCode(user.email, String(code)) : null;
+        if (!codeId) return invalidCodeResponse();
 
-        if (!resetCode) {
-            return NextResponse.json(
-                {
-                    error: 'Code invalide ou expiré',
-                    code: 'INVALID_CODE'
-                },
-                { status: 400 }
-            );
-        }
-
-        // Vérifier si le code a expiré
-        if (isExpired(resetCode.expiresAt)) {
-            return NextResponse.json(
-                {
-                    error: 'Code expiré',
-                    code: 'EXPIRED_CODE'
-                },
-                { status: 400 }
-            );
-        }
-
-        // Récupérer l'utilisateur
-        const user = await prisma.user.findUnique({
-            where: { email: resetCode.email },
-        });
-
-        if (!user) {
-            return NextResponse.json(
-                {
-                    error: 'Utilisateur non trouvé',
-                    code: 'USER_NOT_FOUND'
-                },
-                { status: 400 }
-            );
-        }
-
-        // Hacher le nouveau mot de passe
+        // Enregistrer le nouveau mot de passe et consommer le code
         const hashedPassword = await bcrypt.hash(password, 12);
-
-        // Mettre à jour le mot de passe
-        await prisma.user.update({
-            where: { id: user.id },
-            data: { password: hashedPassword },
-        });
-
-        // Marquer le code comme utilisé
-        await prisma.passwordResetCode.update({
-            where: { id: resetCode.id },
-            data: { used: true },
-        });
+        const updated = await consumeResetCode(codeId, user.id, hashedPassword);
+        if (!updated) return invalidCodeResponse();
 
         return NextResponse.json({
             success: true,
