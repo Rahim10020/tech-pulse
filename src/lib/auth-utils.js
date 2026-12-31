@@ -1,16 +1,12 @@
 // Authentication utilities
-import { randomBytes } from 'crypto';
+import { randomBytes, randomInt } from 'crypto';
 
 /**
  * Generate a secure 6-digit code for password reset
  * @returns {string} 6-digit numeric code
  */
 export function generatePasswordResetCode() {
-    // Generate a random 6-digit number
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-
-    // Ensure it's exactly 6 digits (padding with leading zeros if needed)
-    return code.padStart(6, '0');
+    return randomInt(0, 1000000).toString().padStart(6, '0');
 }
 
 /**

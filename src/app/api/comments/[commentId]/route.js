@@ -3,8 +3,17 @@
 // ==========================================
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
+import { getUserById } from "@/lib/auth-db";
+import { hasPermission, PERMISSIONS } from "@/lib/auth-roles";
 import { prisma } from "@/lib/prisma";
 export const runtime = "nodejs";
+
+// L'auteur du commentaire, ou un modérateur d'après son rôle actuel en base
+async function canManageComment(comment, userId) {
+  if (comment.authorId === userId) return true;
+  const user = await getUserById(userId);
+  return hasPermission(user, PERMISSIONS.MODERATE_COMMENT);
+}
 
 // PATCH - Modifier un commentaire
 /**
@@ -32,7 +41,7 @@ export async function PATCH(request, { params }) {
     const { content } = await request.json();
 
     // Validation
-    if (!content || content.trim().length === 0) {
+    if (typeof content !== "string" || content.trim().length === 0) {
       return NextResponse.json(
         { error: "Le contenu du commentaire est requis" },
         { status: 400 },
@@ -64,10 +73,7 @@ export async function PATCH(request, { params }) {
     }
 
     // Vérifier les permissions (auteur ou admin)
-    if (
-      existingComment.authorId !== decoded.userId &&
-      decoded.role !== "admin"
-    ) {
+    if (!(await canManageComment(existingComment, decoded.userId))) {
       return NextResponse.json(
         { error: "Non autorisé à modifier ce commentaire" },
         { status: 403 },
@@ -141,10 +147,7 @@ export async function DELETE(request, { params }) {
     }
 
     // Vérifier les permissions (auteur ou admin)
-    if (
-      existingComment.authorId !== decoded.userId &&
-      decoded.role !== "admin"
-    ) {
+    if (!(await canManageComment(existingComment, decoded.userId))) {
       return NextResponse.json(
         { error: "Non autorisé à supprimer ce commentaire" },
         { status: 403 },

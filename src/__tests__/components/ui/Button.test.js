@@ -8,7 +8,7 @@ describe('Button', () => {
         render(<Button>Click me</Button>)
         const button = screen.getByRole('button', { name: /click me/i })
         expect(button).toBeInTheDocument()
-        expect(button).toHaveClass('bg-gray-900', 'text-white')
+        expect(button).toHaveClass('from-teal-600', 'text-white')
     })
 
     it('renders with different variants', () => {
@@ -16,7 +16,7 @@ describe('Button', () => {
         expect(screen.getByRole('button')).toHaveClass('bg-white', 'text-gray-700')
 
         rerender(<Button variant="outline">Outline</Button>)
-        expect(screen.getByRole('button')).toHaveClass('border', 'bg-transparent')
+        expect(screen.getByRole('button')).toHaveClass('border-2', 'bg-transparent')
 
         rerender(<Button variant="ghost">Ghost</Button>)
         expect(screen.getByRole('button')).toHaveClass('text-gray-700')

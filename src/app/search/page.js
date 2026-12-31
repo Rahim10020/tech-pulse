@@ -7,6 +7,7 @@ const { useState, useEffect, useCallback } = require("react");
 const { useSearchParams, useRouter } = require("next/navigation");
 const Image = require("next/image").default;
 const { useSettings } = require("@/hooks/useSettings");
+const HighlightText = require("@/components/shared/HighlightText").default;
 const {
   Search,
   Filter,
@@ -571,13 +572,6 @@ export default function SearchPage() {
 
 // Composant pour les cartes d'articles dans les résultats
 function SearchArticleCard({ article, query }) {
-  // Fonction pour surligner les termes de recherche
-  const highlightText = (text, query) => {
-    if (!query) return text;
-    const regex = new RegExp(`(${query})`, "gi");
-    return text.replace(regex, '<mark class="bg-yellow-200">$1</mark>');
-  };
-
   return (
     <div className="bg-white border border-gray-200 p-6 hover:shadow-md transition-shadow">
       <div className="flex items-start space-x-4">
@@ -606,20 +600,14 @@ function SearchArticleCard({ article, query }) {
           </div>
 
           <h3 className="h4-title text-gray-900 mb-2 hover:text-teal-600 transition-colors">
-            <a
-              href={`/articles/${article.slug}`}
-              dangerouslySetInnerHTML={{
-                __html: highlightText(article.title, query),
-              }}
-            />
+            <a href={`/articles/${article.slug}`}>
+              <HighlightText text={article.title} query={query} />
+            </a>
           </h3>
 
-          <p
-            className="body-text text-gray-600 mb-3 line-clamp-2"
-            dangerouslySetInnerHTML={{
-              __html: highlightText(article.description || "", query),
-            }}
-          />
+          <p className="body-text text-gray-600 mb-3 line-clamp-2">
+            <HighlightText text={article.description} query={query} />
+          </p>
 
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4 small-text text-gray-500">
@@ -656,12 +644,6 @@ function SearchArticleCard({ article, query }) {
 
 // Composant pour les cartes d'auteurs
 function SearchAuthorCard({ author, query }) {
-  const highlightText = (text, query) => {
-    if (!query) return text;
-    const regex = new RegExp(`(${query})`, "gi");
-    return text.replace(regex, '<mark class="bg-yellow-200">$1</mark>');
-  };
-
   return (
     <div className="bg-white border border-gray-200 p-4 hover:shadow-md transition-shadow">
       <div className="text-center">
@@ -672,20 +654,14 @@ function SearchAuthorCard({ author, query }) {
         </div>
 
         <h3 className="h5-title text-gray-900 mb-1">
-          <a
-            href={`/author/${author.username}`}
-            dangerouslySetInnerHTML={{
-              __html: highlightText(author.username, query),
-            }}
-          />
+          <a href={`/author/${author.username}`}>
+            <HighlightText text={author.username} query={query} />
+          </a>
         </h3>
 
-        <p
-          className="small-text text-gray-600 mb-3"
-          dangerouslySetInnerHTML={{
-            __html: highlightText(author.bio || "", query),
-          }}
-        />
+        <p className="small-text text-gray-600 mb-3">
+          <HighlightText text={author.bio} query={query} />
+        </p>
 
         <div className="small-text text-gray-500">
           {author.articlesCount || 0} article
@@ -698,32 +674,20 @@ function SearchAuthorCard({ author, query }) {
 
 // Composant pour les cartes de catégories
 function SearchCategoryCard({ category, query }) {
-  const highlightText = (text, query) => {
-    if (!query) return text;
-    const regex = new RegExp(`(${query})`, "gi");
-    return text.replace(regex, '<mark class="bg-yellow-200">$1</mark>');
-  };
-
   return (
     <div className="bg-white border border-gray-200 p-4 hover:shadow-md transition-shadow">
       <div className="text-center">
         <Tag className="w-8 h-8 text-gray-600 mx-auto mb-3" />
 
         <h3 className="h5-title text-gray-900 mb-2">
-          <a
-            href={`/articles?category=${category.slug}`}
-            dangerouslySetInnerHTML={{
-              __html: highlightText(category.name, query),
-            }}
-          />
+          <a href={`/articles?category=${category.slug}`}>
+            <HighlightText text={category.name} query={query} />
+          </a>
         </h3>
 
-        <p
-          className="small-text text-gray-600 mb-3"
-          dangerouslySetInnerHTML={{
-            __html: highlightText(category.description || "", query),
-          }}
-        />
+        <p className="small-text text-gray-600 mb-3">
+          <HighlightText text={category.description} query={query} />
+        </p>
 
         <div className="small-text text-gray-500">
           {category.articlesCount || 0} article

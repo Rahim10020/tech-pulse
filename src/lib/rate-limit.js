@@ -1,6 +1,4 @@
-// ========================================
-// 2. CRÉER src/lib/rate-limit.js
-// ========================================
+// lib/rate-limit.js - Limites de requêtes par IP
 
 import { NextResponse } from 'next/server';
 
@@ -44,6 +42,22 @@ const RATE_LIMITS = {
     max: 3, // 3 comptes par IP par heure
     message: 'Trop de créations de compte. Attendez 1 heure.',
     skipSuccessfulRequests: false
+  },
+
+  // Demande d'un code de réinitialisation - très strict
+  'forgot-password': {
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 5, // 5 demandes par IP
+    message: 'Trop de demandes de code. Réessayez dans 15 minutes.',
+    skipSuccessfulRequests: false
+  },
+
+  // Vérification du code et changement du mot de passe - très strict
+  'reset-password': {
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 10, // 10 essais par IP
+    message: 'Trop de tentatives. Réessayez dans 15 minutes.',
+    skipSuccessfulRequests: false
   }
 };
 
@@ -80,6 +94,12 @@ class InMemoryStore {
     };
   }
   
+  // Annuler un passage (requête réussie quand skipSuccessfulRequests est actif)
+  decrement(key) {
+    const current = this.clients.get(key);
+    if (current > 0) this.clients.set(key, current - 1);
+  }
+
   getLimit(key) {
     // Extraire le type de limite depuis la clé
     for (const [type, config] of Object.entries(RATE_LIMITS)) {
@@ -168,28 +188,15 @@ export function withRateLimit(type = 'api') {
       
       // Ajouter les headers de rate limit à la réponse
       const response = await handler(request, ...args);
-      
+
+      if (config.skipSuccessfulRequests && response.status < 400) {
+        store.decrement(key);
+      }
+
       if (response instanceof NextResponse) {
         response.headers.set('X-RateLimit-Limit', config.max.toString());
         response.headers.set('X-RateLimit-Remaining', result.remaining.toString());
         response.headers.set('X-RateLimit-Reset', result.resetTime.toString());
-      }
-      
-      return response;
-    };
-  };
-}
-
-// Rate limiting conditionnel (plus strict pour les échecs)
-export function withConditionalRateLimit(type = 'api') {
-  return function(handler) {
-    return async (request, ...args) => {
-      const response = await handler(request, ...args);
-      
-      // Si c'est une réponse d'erreur (4xx, 5xx), appliquer le rate limiting
-      if (response instanceof NextResponse && response.status >= 400) {
-        const rateLimitedHandler = withRateLimit(type)(handler);
-        return rateLimitedHandler(request, ...args);
       }
       
       return response;

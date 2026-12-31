@@ -1,41 +1,19 @@
 import { NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth";
+import { withAuth } from "@/lib/api-auth";
+import { PERMISSIONS } from "@/lib/auth-roles";
 import { withRateLimit } from "@/lib/rate-limit";
 import { put } from "@vercel/blob";
 import { validateFileType, scanFileContent } from "@/lib/upload-security";
 
+const MAX_UPLOAD_SIZE = 50 * 1024 * 1024; // La plus grande taille acceptée (vidéos)
+
 async function uploadHandler(request) {
   try {
-    // 1. Vérifier l'authentification
-    const token = request.cookies.get("token")?.value;
-    if (!token) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Non authentifié",
-          code: "UNAUTHORIZED",
-        },
-        { status: 401 },
-      );
-    }
-
-    const decoded = await verifyToken(token);
-    if (!decoded) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Token invalide",
-          code: "INVALID_TOKEN",
-        },
-        { status: 401 },
-      );
-    }
-
-    // 2. Récupérer le fichier
+    // 1. Récupérer le fichier
     const formData = await request.formData();
     const file = formData.get("file") || formData.get("image");
 
-    if (!file) {
+    if (!file || typeof file === "string") {
       return NextResponse.json(
         {
           success: false,
@@ -46,7 +24,19 @@ async function uploadHandler(request) {
       );
     }
 
-    // 3. Convertir le fichier en buffer et valider avec upload-security
+    // Refuser un fichier trop lourd avant de le charger en mémoire
+    if (file.size > MAX_UPLOAD_SIZE) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Fichier trop volumineux",
+          code: "FILE_TOO_LARGE",
+        },
+        { status: 400 },
+      );
+    }
+
+    // 2. Convertir le fichier en buffer et valider avec upload-security
     const originalName = typeof file.name === "string" ? file.name : "upload";
     const buffer = Buffer.from(await file.arrayBuffer());
 
@@ -79,7 +69,7 @@ async function uploadHandler(request) {
       );
     }
 
-    // 4. Nom de fichier sécurisé
+    // 3. Nom de fichier sécurisé
     const mimeType = validation.mimeType;
     const size = buffer.length;
     const sizeMB = size / (1024 * 1024);
@@ -90,10 +80,10 @@ async function uploadHandler(request) {
       .replace(/-+/g, "-")
       .slice(0, 80);
     const nameNoExt = ext ? safeBase.slice(0, -(ext.length + 1)) : safeBase;
-    const unique = `${nameNoExt}-${decoded.userId}-${Date.now()}`;
+    const unique = `${nameNoExt}-${request.user.id}-${Date.now()}`;
     const fileName = ext ? `${unique}.${ext}` : unique;
 
-    // 5. Upload vers Vercel Blob (utilise le buffer validé)
+    // 4. Upload vers Vercel Blob (utilise le buffer validé)
     const { url } = await put(`articles/${fileName}`, buffer, {
       access: "public",
       contentType: mimeType,
@@ -137,7 +127,9 @@ async function uploadHandler(request) {
 }
 
 // Appliquer le rate limiting
-export const POST = withRateLimit("upload")(uploadHandler);
+export const POST = withRateLimit("upload")(
+  withAuth(uploadHandler, { permission: PERMISSIONS.CREATE_ARTICLE }),
+);
 
 // GET pour obtenir les infos de sécurité
 export async function GET() {
@@ -149,6 +141,7 @@ export async function GET() {
         "image/png",
         "image/webp",
         "image/gif",
+        "image/avif",
         "video/mp4",
         "video/webm",
       ],

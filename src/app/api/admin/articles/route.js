@@ -3,7 +3,17 @@ import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { isAdmin } from "@/lib/auth-roles";
 import { prisma } from "@/lib/prisma";
+import { sanitizeArticleHtml } from "@/lib/sanitize";
 import { validatePaginationParams } from "@/lib/validation-utils";
+
+// Colonnes sur lesquelles la liste peut être triée
+const SORTABLE_FIELDS = [
+  "title",
+  "views",
+  "createdAt",
+  "updatedAt",
+  "publishedAt",
+];
 
 // GET - Récupérer tous les articles pour l'admin
 export async function GET(request) {
@@ -43,8 +53,10 @@ export async function GET(request) {
     const status = searchParams.get("status") || "all"; // all, published, draft, featured
     const category = searchParams.get("category") || "";
     const author = searchParams.get("author") || "";
-    const sortBy = searchParams.get("sortBy") || "updatedAt";
-    const sortOrder = searchParams.get("sortOrder") || "desc";
+    const sortBy = SORTABLE_FIELDS.includes(searchParams.get("sortBy"))
+      ? searchParams.get("sortBy")
+      : "updatedAt";
+    const sortOrder = searchParams.get("sortOrder") === "asc" ? "asc" : "desc";
 
     const skip = (page - 1) * limit;
 
@@ -81,8 +93,7 @@ export async function GET(request) {
     }
 
     // Construire l'ordre de tri
-    let orderBy = {};
-    orderBy[sortBy] = sortOrder;
+    const orderBy = { [sortBy]: sortOrder };
 
     // Récupérer les articles avec pagination
     const [articles, totalCount] = await Promise.all([
@@ -161,12 +172,10 @@ export async function GET(request) {
       },
     });
   } catch (error) {
-    console.error("Error fetching admin articles:", error?.message || error);
-    console.error("Full error:", JSON.stringify(error, null, 2));
+    console.error("Error fetching admin articles:", error);
     return NextResponse.json(
       {
         error: "Erreur lors de la récupération des articles",
-        details: error?.message,
       },
       { status: 500 },
     );
@@ -204,15 +213,14 @@ export async function POST(request) {
     const articleData = await request.json();
     const {
       title,
-      content,
       description,
       category,
-      tags = [],
       readTime,
       featured = false,
       published = false,
       publishNow = false,
     } = articleData;
+    const content = sanitizeArticleHtml(articleData.content);
 
     // Validation
     if (!title?.trim()) {
@@ -222,7 +230,7 @@ export async function POST(request) {
       );
     }
 
-    if (!content?.trim()) {
+    if (!content.trim()) {
       return NextResponse.json(
         { error: "Le contenu est requis" },
         { status: 400 },

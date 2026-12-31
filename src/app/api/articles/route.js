@@ -4,6 +4,7 @@
  */
 import { successResponse, errorResponse, validationErrorResponse } from '@/lib/api-response';
 import { withAuth } from '@/lib/api-auth';
+import { PERMISSIONS, isAdmin } from '@/lib/auth-roles';
 import { getArticles, getFeaturedArticles, getRecentArticles, createArticle } from '@/lib/articles';
 import { validatePaginationParams } from '@/lib/validation-utils';
 
@@ -57,6 +58,8 @@ async function createArticleHandler(request) {
     // Cette route est UNIQUEMENT pour publier des articles (pas des brouillons)
     const result = await createArticle({
       ...articleData,
+      // Seul un admin peut mettre un article en vedette
+      featured: isAdmin(request.user) && articleData.featured === true,
       authorId: request.user.id
     });
 
@@ -73,4 +76,4 @@ async function createArticleHandler(request) {
   }
 }
 
-export const POST = withAuth(createArticleHandler);
+export const POST = withAuth(createArticleHandler, { permission: PERMISSIONS.PUBLISH_ARTICLE });

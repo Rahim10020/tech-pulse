@@ -4,7 +4,13 @@ import { jwtVerify } from "jose";
 import { ROUTES } from "@/lib/routes";
 
 // Routes qui nécessitent une authentification
-const protectedRoutes = [ROUTES.PROFILE_EDIT, ROUTES.CREATE, ROUTES.DRAFTS];
+// Pour /admin, le rôle est vérifié ensuite en base par AdminLayout et par les API
+const protectedRoutes = [
+  ROUTES.PROFILE_EDIT,
+  ROUTES.CREATE,
+  ROUTES.DRAFTS,
+  "/admin",
+];
 
 // Routes d'authentification (rediriger si déjà connecté)
 const authRoutes = [ROUTES.LOGIN, ROUTES.SIGNUP, ROUTES.FORGOT_PASSWORD];
@@ -17,17 +23,6 @@ const publicRoutes = [
   ROUTES.ABOUT,
   ROUTES.CONTACT,
 ];
-
-// Routes d'administration (nécessitent un rôle admin)
-const adminRoutes = [ROUTES.ADMIN_DASHBOARD.split("/")[1]];
-// Correct: Routes d'administration
-const adminRoutesPrefix = ["/admin"];
-
-// Routes de maintenance (toujours accessibles)
-const maintenanceRoutes = [ROUTES.MAINTENANCE, "/api/settings"];
-
-// Routes qui nécessitent seulement d'être connecté
-const authOnlyRoutes = [ROUTES.SECRET_ADMIN_ACCESS];
 
 // Fonction de vérification JWT compatible Edge Runtime
 async function verifyTokenEdge(token) {
@@ -88,42 +83,12 @@ export async function middleware(request) {
     return NextResponse.next();
   }
 
-  // Vérifier l'authentification de base
-  const isAuthenticated = !!token;
-  let user = null;
-  let isAdmin = false;
-
-  // Si on a un token, le décoder pour obtenir les infos utilisateur
-  if (token) {
-    try {
-      const decoded = await verifyTokenEdge(token);
-      if (decoded) {
-        user = decoded;
-        // Vérifier le rôle directement depuis le token JWT
-        isAdmin = decoded.role === "admin";
-
-        console.log("User Debug:", {
-          userId: decoded.userId,
-          role: decoded.role,
-          isAdmin,
-          email: decoded.email,
-        });
-      } else {
-        // Token invalide, le supprimer
-        const response = NextResponse.redirect(
-          new URL(ROUTES.HOME, request.url),
-        );
-        response.cookies.delete("token");
-        return response;
-      }
-    } catch (error) {
-      console.error("Token verification error:", error);
-      // Token invalide, le supprimer
-      const response = NextResponse.redirect(new URL("/", request.url));
-      response.cookies.delete("token");
-      return response;
-    }
-  }
+  // Un jeton invalide ou expiré est effacé, et le visiteur garde sa page
+  const isAuthenticated = !!(token && (await verifyTokenEdge(token)));
+  const respond = (response) => {
+    if (token && !isAuthenticated) response.cookies.delete("token");
+    return response;
+  };
 
   // Permettre l'accès aux routes publiques
   if (
@@ -131,40 +96,7 @@ export async function middleware(request) {
       (route) => pathname === route || pathname.startsWith(route + "/"),
     )
   ) {
-    return NextResponse.next();
-  }
-
-  // Vérifier l'accès aux routes d'administration
-  if (adminRoutes.some((route) => pathname.startsWith(route))) {
-    console.log("Admin route access check:", {
-      pathname,
-      isAuthenticated,
-      isAdmin,
-      userRole: user?.role,
-    });
-
-    // Si pas authentifié du tout, rediriger vers la page de login
-    if (!isAuthenticated) {
-      console.log("Not authenticated, redirecting to login page");
-      return NextResponse.redirect(new URL(ROUTES.LOGIN, request.url));
-    }
-
-    // Si authentifié mais pas admin, rediriger avec message d'erreur
-    if (!isAdmin) {
-      console.log("Not admin, access denied:", { userRole: user?.role });
-      return NextResponse.redirect(
-        new URL(`${ROUTES.HOME}?error=access-denied`, request.url),
-      );
-    }
-
-    // Si admin, permettre l'accès
-    console.log("Admin access granted");
-    return NextResponse.next();
-  }
-
-  // Permettre l'accès aux routes qui nécessitent seulement d'être connecté
-  if (authOnlyRoutes.some((route) => pathname.startsWith(route))) {
-    return NextResponse.next();
+    return respond(NextResponse.next());
   }
 
   // Rediriger vers login si route protégée et non authentifié
@@ -174,10 +106,10 @@ export async function middleware(request) {
   ) {
     const loginUrl = new URL(ROUTES.LOGIN, request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
-    return NextResponse.redirect(loginUrl);
+    return respond(NextResponse.redirect(loginUrl));
   }
 
-  // Rediriger vers dashboard si route d'auth et déjà authentifié
+  // Rediriger vers l'accueil si route d'auth et déjà authentifié
   if (
     authRoutes.some((route) => pathname.startsWith(route)) &&
     isAuthenticated
@@ -185,7 +117,7 @@ export async function middleware(request) {
     return NextResponse.redirect(new URL(ROUTES.HOME, request.url));
   }
 
-  return NextResponse.next();
+  return respond(NextResponse.next());
 }
 
 export const config = {

@@ -1,25 +1,11 @@
 // src/app/api/settings/route.js - API publique pour les paramètres du site
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { getSiteSettings } from '@/lib/site-settings';
 
 // GET - Récupérer les paramètres publics du site
 export async function GET() {
   try {
-    // Récupérer les paramètres (prendre le premier enregistrement ou créer par défaut)
-    let settings = await prisma.siteSettings.findFirst();
-
-    if (!settings) {
-      // Créer des paramètres par défaut
-      settings = await prisma.siteSettings.create({
-        data: {
-          siteName: 'pixelpulse',
-          siteDescription: 'Blog technologique moderne',
-          allowComments: true,
-          allowRegistration: true,
-          maintenanceMode: false
-        }
-      });
-    }
+    const settings = await getSiteSettings();
 
     // Retourner seulement les paramètres publics
     return NextResponse.json({

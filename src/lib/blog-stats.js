@@ -1,5 +1,6 @@
 // lib/blog-stats.js - Blog statistics utilities
 import { prisma } from '@/lib/prisma';
+import { PUBLIC_USER_SELECT } from '@/lib/public-user';
 
 // Récupérer les statistiques générales du blog
 export async function getBlogStats() {
@@ -56,7 +57,6 @@ export async function getHomePageContent() {
                 include: {
                     author: {
                         select: {
-                            name: true,
                             username: true,
                             avatar: true
                         }
@@ -90,7 +90,6 @@ export async function getHomePageContent() {
                 include: {
                     author: {
                         select: {
-                            name: true,
                             username: true,
                             avatar: true
                         }
@@ -139,7 +138,8 @@ export async function getHomePageContent() {
 
             // Auteurs les plus actifs
             prisma.user.findMany({
-                include: {
+                select: {
+                    ...PUBLIC_USER_SELECT,
                     _count: {
                         select: {
                             articles: {

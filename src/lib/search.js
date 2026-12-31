@@ -1,5 +1,6 @@
 // lib/search.js - Search utilities
 import { prisma } from "@/lib/prisma";
+import { PUBLIC_USER_SELECT } from "@/lib/public-user";
 
 // Recherche globale (articles, auteurs, catégories)
 export async function globalSearch(query, limit = 20) {
@@ -63,7 +64,8 @@ export async function globalSearch(query, limit = 20) {
             },
           ],
         },
-        include: {
+        select: {
+          ...PUBLIC_USER_SELECT,
           _count: {
             select: {
               articles: {

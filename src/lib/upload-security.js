@@ -144,7 +144,7 @@ export async function validateFileType(buffer, originalName) {
 
     // 3. Vérifier l'extension du nom de fichier
     const extension = originalName.split(".").pop()?.toLowerCase();
-    const allowedImageExtensions = ["jpg", "jpeg", "png", "webp", "gif"];
+    const allowedImageExtensions = ["jpg", "jpeg", "png", "webp", "gif", "avif"];
 
     if (detectedType.mime.startsWith("image/")) {
       if (!extension || !allowedImageExtensions.includes(extension)) {

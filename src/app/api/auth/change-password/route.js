@@ -2,8 +2,10 @@
 import { NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import { changeUserPassword } from '@/lib/auth-db';
+import { withRateLimit } from '@/lib/rate-limit';
+import { validatePassword } from '@/lib/validations';
 
-export async function PUT(request) {
+async function changePasswordHandler(request) {
     try {
         const token = request.cookies.get('token')?.value;
 
@@ -25,16 +27,17 @@ export async function PUT(request) {
         const { currentPassword, newPassword } = await request.json();
 
         // Validation des données
-        if (!currentPassword || !newPassword) {
+        if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
             return NextResponse.json(
                 { error: 'Mot de passe actuel et nouveau mot de passe requis' },
                 { status: 400 }
             );
         }
 
-        if (newPassword.length < 6) {
+        const passwordValidation = validatePassword(newPassword);
+        if (!passwordValidation.isValid) {
             return NextResponse.json(
-                { error: 'Le nouveau mot de passe doit contenir au moins 6 caractères' },
+                { error: passwordValidation.errors.join(', ') },
                 { status: 400 }
             );
         }
@@ -60,3 +63,6 @@ export async function PUT(request) {
         );
     }
 }
+
+// ✅ APPLIQUER LE RATE LIMITING
+export const PUT = withRateLimit('auth')(changePasswordHandler);

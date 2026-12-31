@@ -1,29 +1,18 @@
-// ==========================================
-// 3. app/api/drafts/[id]/route.js - CORRIGÉ
-// ==========================================
+// app/api/drafts/[id]/route.js - Modifier, publier ou supprimer un brouillon
 import { NextResponse } from "next/server";
-import { verifyToken } from "@/lib/auth";
+import { withAuth } from "@/lib/api-auth";
+import { PERMISSIONS, isAdmin } from "@/lib/auth-roles";
 import { publishDraft, updateDraft, deleteDraft } from "@/lib/articles";
 
-export async function PUT(request, { params }) {
+async function updateDraftHandler(request, { params }) {
   try {
-    const token = request.cookies.get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
-    }
-
-    const decoded = await verifyToken(token);
-    if (!decoded) {
-      return NextResponse.json({ error: "Token invalide" }, { status: 401 });
-    }
-
     const { action, ...updateData } = await request.json();
-    const draftId = parseInt(params.id);
+    const { id } = await params;
+    const draftId = parseInt(id);
 
     if (action === "publish") {
       // Publier le brouillon
-      const result = await publishDraft(draftId, decoded.userId);
+      const result = await publishDraft(draftId, request.user.id);
 
       if (result.success) {
         return NextResponse.json({
@@ -35,8 +24,11 @@ export async function PUT(request, { params }) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }
     } else {
+      // Seul un admin peut mettre un article en vedette
+      if (!isAdmin(request.user)) delete updateData.featured;
+
       // Mise à jour du brouillon
-      const result = await updateDraft(draftId, decoded.userId, updateData);
+      const result = await updateDraft(draftId, request.user.id, updateData);
 
       if (result.success) {
         return NextResponse.json({
@@ -57,21 +49,11 @@ export async function PUT(request, { params }) {
   }
 }
 
-export async function DELETE(request, { params }) {
+async function deleteDraftHandler(request, { params }) {
   try {
-    const token = request.cookies.get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
-    }
-
-    const decoded = await verifyToken(token);
-    if (!decoded) {
-      return NextResponse.json({ error: "Token invalide" }, { status: 401 });
-    }
-
-    const draftId = parseInt(params.id);
-    const result = await deleteDraft(draftId, decoded.userId);
+    const { id } = await params;
+    const draftId = parseInt(id);
+    const result = await deleteDraft(draftId, request.user.id);
 
     if (result.success) {
       return NextResponse.json({
@@ -89,3 +71,8 @@ export async function DELETE(request, { params }) {
     );
   }
 }
+
+export const PUT = withAuth(updateDraftHandler, {
+  permission: PERMISSIONS.CREATE_ARTICLE,
+});
+export const DELETE = withAuth(deleteDraftHandler);
