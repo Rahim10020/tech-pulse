@@ -59,7 +59,9 @@ export default function AdminEditArticlePage() {
         const response = await fetch("/api/categories?type=all");
         if (response.ok) {
           const data = await response.json();
-          setCategories(data.filter((cat) => cat.slug !== "non-classe"));
+          setCategories(
+            (data.categories || []).filter((cat) => cat.slug !== "non-classe"),
+          );
         }
       } catch (error) {
         console.error("Error loading categories:", error);
@@ -68,9 +70,12 @@ export default function AdminEditArticlePage() {
     loadCategories();
   }, []);
 
+  const userId = user?.id;
+  const userIsAdmin = isAdmin(user);
+
   // Charger l'article
   useEffect(() => {
-    if (!articleId || !user || !isAdmin(user)) return;
+    if (!articleId || !userId || !userIsAdmin) return;
 
     const loadArticle = async () => {
       try {
@@ -86,7 +91,10 @@ export default function AdminEditArticlePage() {
             title: data.title || "",
             content: data.content || "",
             description: data.description || "",
-            category: data.category?.slug || "",
+            category:
+              data.category?.slug === "non-classe"
+                ? ""
+                : data.category?.slug || "",
             readTime: data.readTime || "",
             featured: data.featured || false,
             published: data.published || false,
@@ -106,7 +114,7 @@ export default function AdminEditArticlePage() {
     };
 
     loadArticle();
-  }, [articleId, user, router, showToast]);
+  }, [articleId, userId, userIsAdmin, router, showToast]);
 
   // Calculer le temps de lecture
   const calculateReadingTime = useCallback((htmlContent) => {

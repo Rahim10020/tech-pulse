@@ -76,7 +76,7 @@ export default function TiptapEditor({
     editorProps: {
       attributes: {
         class:
-          "prose prose-lg max-w-none focus:outline-none min-h-[400px] px-4 py-3",
+          "article-content focus:outline-none min-h-[400px] px-4 py-3",
       },
       handleDrop: (view, event, slice, moved) => {
         if (
@@ -94,7 +94,8 @@ export default function TiptapEditor({
 
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
-      editor.commands.setContent(content);
+      // Sans emitUpdate, un chargement serait pris pour une modification
+      editor.commands.setContent(content, { emitUpdate: false });
     }
   }, [content, editor]);
 
@@ -355,45 +356,6 @@ export default function TiptapEditor({
           color: #9ca3af;
           pointer-events: none;
           height: 0;
-        }
-
-        .tiptap-editor .ProseMirror {
-          h1 {
-            @apply text-3xl font-bold my-4;
-          }
-          h2 {
-            @apply text-2xl font-bold my-3;
-          }
-          h3 {
-            @apply text-xl font-bold my-2;
-          }
-          strong {
-            @apply font-bold;
-          }
-          em {
-            @apply italic;
-          }
-          code {
-            @apply bg-gray-100 px-1 rounded font-mono text-sm;
-          }
-          blockquote {
-            @apply border-l-4 border-gray-300 pl-4 my-2 italic text-gray-600;
-          }
-          ul {
-            @apply list-disc pl-6 my-2;
-          }
-          ol {
-            @apply list-decimal pl-6 my-2;
-          }
-          li {
-            @apply mb-1;
-          }
-          a {
-            @apply text-teal-600 hover:text-teal-700 underline;
-          }
-          img {
-            @apply w-full h-96 object-cover rounded-lg my-6 shadow-sm;
-          }
         }
       `}</style>
     </>

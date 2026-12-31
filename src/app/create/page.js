@@ -5,7 +5,7 @@
  */
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ROUTES, getArticleRoute } from "@/lib/routes";
 import { useAuth } from "@/context/AuthProvider";
@@ -16,16 +16,27 @@ import TiptapEditor from "@/components/shared/TiptapEditor";
 import { FileText, Save, Folder } from "lucide-react";
 
 export default function CreateArticlePage() {
+  return (
+    <Suspense fallback={null}>
+      <ArticleEditor />
+    </Suspense>
+  );
+}
+
+function ArticleEditor() {
   const { user, loading } = useAuth();
   const { success, error } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isEditorMode = searchParams.get("editor") === "1";
+  const draftParam = searchParams.get("draft");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [categories, setCategories] = useState([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [currentDraftId, setCurrentDraftId] = useState(null);
+  const [loadingDraft, setLoadingDraft] = useState(!!draftParam);
+  const loadedDraftRef = useRef(null);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -178,8 +189,16 @@ export default function CreateArticlePage() {
 
     setIsSavingDraft(true);
     try {
-      await forceSave();
-      success("Brouillon sauvegardé avec succès!");
+      const result = await forceSave();
+      if (result?.success) {
+        success(
+          result.unchanged
+            ? "Le brouillon est déjà à jour"
+            : "Brouillon sauvegardé avec succès!",
+        );
+      } else {
+        error("Erreur lors de la sauvegarde du brouillon");
+      }
     } catch (err) {
       console.error("Error saving draft:", err);
       error("Erreur lors de la sauvegarde du brouillon");
@@ -194,6 +213,44 @@ export default function CreateArticlePage() {
       router.push(ROUTES.LOGIN);
     }
   }, [user, loading, router]);
+
+  // Rouvrir le brouillon demandé dans l'adresse (/create?draft=ID)
+  const userId = user?.id;
+  useEffect(() => {
+    if (!draftParam || !userId || loadedDraftRef.current === draftParam) return;
+    loadedDraftRef.current = draftParam;
+
+    async function loadDraft() {
+      try {
+        const response = await fetch(`/api/drafts/${draftParam}`, {
+          credentials: "include",
+        });
+        const data = await response.json();
+        if (!data.success) {
+          error(data.error || "Brouillon non trouvé");
+          return;
+        }
+
+        const { draft } = data;
+        const category = draft.category?.slug;
+        setFormData((prev) => ({
+          ...prev,
+          title: draft.title || "",
+          content: draft.content || "",
+          description: draft.description || "",
+          category: category && category !== "non-classe" ? category : "",
+          featured: draft.featured || false,
+        }));
+        setCurrentDraftId(draft.id);
+      } catch (err) {
+        console.error("Error loading draft:", err);
+        error("Erreur lors du chargement du brouillon");
+      } finally {
+        setLoadingDraft(false);
+      }
+    }
+    loadDraft();
+  }, [draftParam, userId, error]);
 
   // Charger les catégories
   useEffect(() => {
@@ -274,17 +331,23 @@ export default function CreateArticlePage() {
       // Extraire la première image du contenu
       const imageUrl = extractFirstImageFromContent(formData.content);
 
-      const response = await fetch("/api/articles", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      // Un article déjà enregistré en brouillon est publié à partir de ce
+      // brouillon, pour ne pas laisser une copie derrière lui
+      const response = await fetch(
+        currentDraftId ? `/api/drafts/${currentDraftId}` : "/api/articles",
+        {
+          method: currentDraftId ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            ...formData,
+            imageUrl,
+            ...(currentDraftId && { action: "publish" }),
+          }),
         },
-        credentials: "include",
-        body: JSON.stringify({
-          ...formData,
-          imageUrl,
-        }),
-      });
+      );
 
       const data = await response.json();
 
@@ -349,7 +412,7 @@ export default function CreateArticlePage() {
     formData.category &&
     !isSubmitting;
 
-  if (loading) {
+  if (loading || loadingDraft) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>

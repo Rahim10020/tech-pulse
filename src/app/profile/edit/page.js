@@ -12,15 +12,15 @@ import { LoadingSpinner } from "@/components/ui";
 
 export default function EditProfilePage() {
   const router = useRouter();
-  const { user, updateProfile, changePassword } = useAuth();
+  const { user, loading, updateProfile, changePassword } = useAuth();
   const { showToast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (!user) {
+    if (!loading && !user) {
       router.push(ROUTES.LOGIN);
     }
-  }, [user, router]);
+  }, [user, loading, router]);
 
   const handleUpdateProfile = async (formData) => {
     setIsLoading(true);
@@ -52,16 +52,16 @@ export default function EditProfilePage() {
 
       if (result.success) {
         showToast("Mot de passe changé avec succès !", "success");
-        // Clear password fields after successful change
-        // This would require passing a reset function from ProfileForm
       } else {
         showToast(
           result.error || "Erreur lors du changement de mot de passe",
           "error",
         );
       }
+      return result.success;
     } catch (error) {
       showToast("Une erreur est survenue", "error");
+      return false;
     } finally {
       setIsLoading(false);
     }

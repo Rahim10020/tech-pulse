@@ -61,25 +61,23 @@ export default function ArticleDetail({ article }) {
               {new Date(article.publishedAt).toLocaleDateString("fr-FR")}
             </span>
             <span className="mx-2">•</span>
-            <span>{article.readTime} min de lecture</span>
+            <span>{article.readTime || "1 min"} de lecture</span>
           </div>
         </header>
 
         {/* Article Content */}
         <div className="bg-transparent mb-8">
-          <div className="prose prose-lg max-w-none">
+          {article.description && (
             <p className="text-gray-700 leading-relaxed mb-6 font-sans">
               {article.description}
             </p>
+          )}
 
-            {/* Contenu dynamique de l'article */}
-            <div
-              className="space-y-6 text-gray-700 font-sans prose prose-lg max-w-none"
-              dangerouslySetInnerHTML={{
-                __html: article.content.replace(/\n/g, "<br>"),
-              }}
-            />
-          </div>
+          {/* Contenu de l'article, nettoyé côté serveur (lib/sanitize.js) */}
+          <div
+            className="article-content"
+            dangerouslySetInnerHTML={{ __html: article.content }}
+          />
         </div>
 
         {/* Actions & Comments */}

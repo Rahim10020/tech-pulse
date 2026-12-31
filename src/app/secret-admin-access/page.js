@@ -12,14 +12,14 @@ export default function SecretAdminAccess() {
   const router = useRouter();
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
-  // Si l'utilisateur est déjà connecté et admin, rediriger vers la page de profil admin
+  // Si l'utilisateur est déjà connecté et admin, rediriger vers le tableau de bord
   // Si non connecté, rediriger vers la page de connexion
   useEffect(() => {
     if (!loading) {
       if (user === null) {
         router.push(ROUTES.LOGIN);
       } else if (user && user.role === "admin") {
-        router.push(ROUTES.PROFILE_EDIT);
+        router.push(ROUTES.ADMIN_DASHBOARD);
       }
     }
   }, [user, loading, router]);
@@ -105,7 +105,7 @@ export default function SecretAdminAccess() {
                 ) : user.role === "admin" ? (
                   <div className="space-y-3">
                     <Link
-                      href={ROUTES.PROFILE_EDIT}
+                      href={ROUTES.ADMIN_DASHBOARD}
                       className="btn-primary w-full justify-center bg-teal-600 hover:bg-teal-700 block text-center"
                     >
                       Administration
@@ -117,12 +117,6 @@ export default function SecretAdminAccess() {
                       className="btn-primary w-full justify-center bg-orange-500 hover:bg-orange-600 block text-center"
                     >
                       ✍️ Écrire un article
-                    </Link>
-                    <Link
-                      href={ROUTES.ADMIN_MANAGE_USERS}
-                      className="btn-secondary w-full justify-center block text-center"
-                    >
-                      Gérer les utilisateurs
                     </Link>
                   </div>
                 ) : (

@@ -200,9 +200,21 @@ export default function InteractiveComments({
   };
 
   const handleReportComment = async (commentId) => {
-    // Logique de signalement à implémenter
-    console.log("Signaler commentaire:", commentId);
-    showToast("Commentaire signalé", "info");
+    try {
+      const response = await fetch(`/api/comments/${commentId}/report`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (response.ok) {
+        showToast(data.message, "success");
+      } else {
+        showToast(data.error || "Erreur lors du signalement", "error");
+      }
+    } catch (error) {
+      console.error("Erreur signalement commentaire:", error);
+      showToast("Erreur lors du signalement", "error");
+    }
   };
 
   // Éditer un commentaire
@@ -519,6 +531,7 @@ export default function InteractiveComments({
                 setEditContent(content);
               }}
               onSaveEditReply={handleEditComment}
+              onReportReply={handleReportComment}
               editingCommentId={editingComment}
             />
           ))
@@ -560,6 +573,7 @@ function CommentItem({
   onDeleteReply,
   onEditReply,
   onSaveEditReply,
+  onReportReply,
   editingCommentId,
   isReply = false,
 }) {
@@ -787,7 +801,7 @@ function CommentItem({
               onSaveEdit={() => onSaveEditReply(reply.id)}
               onCancelEdit={onCancelEdit}
               onDelete={() => onDeleteReply(reply.id)}
-              onReport={() => onReport(reply.id)}
+              onReport={() => onReportReply(reply.id)}
               isEditing={editingCommentId === reply.id}
               editContent={editingCommentId === reply.id ? editContent : ""}
               setEditContent={setEditContent}

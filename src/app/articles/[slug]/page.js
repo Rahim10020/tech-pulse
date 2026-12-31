@@ -1,59 +1,53 @@
 /** @description Page d'affichage d'un article spécifique */
+import { cache } from "react";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import ArticleDetail from "@/components/articles/ArticleDetail";
+import { getArticleBySlug } from "@/lib/articles";
+import { verifyToken } from "@/lib/auth";
+
+// Partagé entre les métadonnées et la page : une visite compte une seule vue
+const loadArticle = cache(async (slug) => {
+  const token = (await cookies()).get("token")?.value;
+  const session = token ? await verifyToken(token) : null;
+  return getArticleBySlug(slug, session?.userId);
+});
 
 export async function generateMetadata({ params }) {
-  try {
-    const { slug } = await params; // Ajouter await ici
-    const response = await fetch(
-      `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/articles/${slug}`,
-    );
+  const { slug } = await params;
+  const article = await loadArticle(slug);
 
-    if (!response.ok) {
-      return {
-        title: "Article not found - pixelpulse",
-      };
-    }
-
-    const article = await response.json();
-
+  if (!article) {
     return {
-      title: `${article.title} - pixelpulse`,
-      description: article.description,
-      openGraph: {
-        title: article.title,
-        description: article.description,
-        type: "article",
-        publishedTime: article.publishedAt,
-        authors: [article.author.username],
-      },
-    };
-  } catch (error) {
-    return {
-      title: "Article not found - pixelpulse",
+      title: "Article non trouvé - pixelpulse",
     };
   }
+
+  return {
+    title: `${article.title} - pixelpulse`,
+    description: article.description,
+    openGraph: {
+      title: article.title,
+      description: article.description,
+      type: "article",
+      publishedTime: article.publishedAt,
+      authors: [article.author.username],
+      ...(article.imageUrl && { images: [article.imageUrl] }),
+    },
+  };
 }
 
 export default async function ArticlePage({ params }) {
-  try {
-    const { slug } = await params; // Ajouter await ici
-    const response = await fetch(
-      `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/api/articles/${slug}`,
-    );
+  const { slug } = await params;
+  const article = await loadArticle(slug);
 
-    if (!response.ok) {
-      notFound();
-    }
-
-    const article = await response.json();
-
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <ArticleDetail article={article} />
-      </div>
-    );
-  } catch (error) {
+  if (!article) {
     notFound();
   }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <ArticleDetail article={article} />
+    </div>
+  );
 }

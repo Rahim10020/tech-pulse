@@ -8,6 +8,12 @@ import { useAuth } from "@/context/AuthProvider";
 import { useToast } from "@/context/ToastProvider";
 import LoginForm from "@/components/forms/LoginForm";
 
+// Page demandée avant la connexion, seulement si elle est sur ce site
+function getCallbackPath() {
+  const path = new URLSearchParams(window.location.search).get("callbackUrl");
+  return path && /^\/(?![/\\])/.test(path) ? path : ROUTES.HOME;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
@@ -22,7 +28,7 @@ export default function LoginPage() {
 
       if (result.success) {
         showToast("Connexion réussie !", "success");
-        router.push(ROUTES.HOME);
+        router.push(getCallbackPath());
       } else {
         showToast(result.error || "Erreur de connexion", "error");
       }

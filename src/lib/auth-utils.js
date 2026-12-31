@@ -39,12 +39,11 @@ export function isValidEmail(email) {
 /**
  * Generate a unique username from email for OAuth users
  * @param {string} email - User's email
- * @returns {string} Generated username
+ * @returns {string} Generated username (letters, digits and _, 20 characters at most)
  */
 export function generateUsernameFromEmail(email) {
-    const baseUsername = email.split('@')[0];
-    const randomSuffix = Math.random().toString(36).substring(2, 8);
-    return `${baseUsername}_${randomSuffix}`;
+    const baseUsername = email.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 13);
+    return `${baseUsername}_${randomBytes(3).toString('hex')}`;
 }
 
 /**

@@ -38,7 +38,7 @@ export const sendPasswordResetEmail = async (email, resetCode) => {
     const mailOptions = {
       from: {
         name: 'PixelPulse',
-        address: process.env.SMTP_USER === 'apikey' ? 'noreply@pixelpulse.com' : process.env.SMTP_USER
+        address: process.env.EMAIL_FROM || (process.env.SMTP_USER === 'apikey' ? 'noreply@pixelpulse.com' : process.env.SMTP_USER)
       },
       to: email,
       subject: 'Code de réinitialisation de votre mot de passe - PixelPulse',

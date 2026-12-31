@@ -1,14 +1,12 @@
 /** @description Page de recherche globale avancée */
 "use client";
 
-export const dynamic = "force-dynamic";
-
-const { useState, useEffect, useCallback } = require("react");
-const { useSearchParams, useRouter } = require("next/navigation");
-const Image = require("next/image").default;
-const { useSettings } = require("@/hooks/useSettings");
-const HighlightText = require("@/components/shared/HighlightText").default;
-const {
+import { Suspense, useState, useEffect, useCallback } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import Image from "next/image";
+import HighlightText from "@/components/shared/HighlightText";
+import { useSettings } from "@/hooks/useSettings";
+import {
   Search,
   Filter,
   X,
@@ -22,9 +20,17 @@ const {
   Eye,
   Heart,
   MessageCircle,
-} = require("lucide-react");
+} from "lucide-react";
 
 export default function SearchPage() {
+  return (
+    <Suspense fallback={null}>
+      <SearchContent />
+    </Suspense>
+  );
+}
+
+function SearchContent() {
   // Custom debounce implementation to avoid hook issues
   const useDebounce = (value, delay) => {
     const [debouncedValue, setDebouncedValue] = useState(value);
@@ -57,6 +63,15 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("all");
   const [showFilters, setShowFilters] = useState(false);
+  const [categories, setCategories] = useState([]);
+
+  // Catégories proposées dans les filtres
+  useEffect(() => {
+    fetch("/api/categories?type=all")
+      .then((response) => response.json())
+      .then((data) => setCategories(data.categories || []))
+      .catch((error) => console.error("Error loading categories:", error));
+  }, []);
 
   // Filtres avancés
   const [filters, setFilters] = useState({
@@ -352,9 +367,11 @@ export default function SearchPage() {
                     className="input-field"
                   >
                     <option value="all">Toutes</option>
-                    <option value="development">Développement</option>
-                    <option value="design">Design</option>
-                    <option value="ai">Intelligence Artificielle</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.slug}>
+                        {category.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -581,6 +598,7 @@ function SearchArticleCard({ article, query }) {
             alt={article.title}
             width={64}
             height={64}
+            unoptimized
             className="w-16 h-16 object-cover flex-shrink-0"
           />
         ) : (

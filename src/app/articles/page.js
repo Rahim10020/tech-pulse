@@ -4,7 +4,7 @@ import CategoryFilter from "@/components/articles/CategoryFilter";
 
 export const metadata = {
   title: "Articles - PixelPulse",
-  description: "Discover all our articles on technology",
+  description: "Découvrez tous nos articles sur la technologie",
 };
 
 export default async function ArticlesPage({ searchParams }) {

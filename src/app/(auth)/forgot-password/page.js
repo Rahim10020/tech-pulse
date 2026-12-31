@@ -44,7 +44,7 @@ export default function ForgotPasswordPage({ isLoading }) {
         setIsSubmitted(true);
       } else {
         const errorData = await response.json();
-        setError(errorData.message || "Une erreur est survenue");
+        setError(errorData.error || "Une erreur est survenue");
       }
     } catch (error) {
       setError("Erreur réseau. Veuillez réessayer.");

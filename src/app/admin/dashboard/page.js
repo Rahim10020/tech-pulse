@@ -26,6 +26,7 @@ import {
   Trash2,
   UserCheck,
   UserX,
+  PenLine,
   Mail,
   Globe,
   Twitter,
@@ -46,6 +47,12 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { LoadingSpinner } from "@/components/ui";
+
+const ROLE_LABELS = {
+  admin: "Admin",
+  publisher: "Rédacteur",
+  reader: "Lecteur",
+};
 
 const DEFAULT_SETTINGS = {
   siteName: "pixelpulse",
@@ -382,7 +389,7 @@ export default function AdminDashboard() {
       }
     } catch (error) {
       console.error("Error changing user role:", error);
-      showToast("Error changing user role", "error");
+      showToast("Erreur lors du changement du rôle utilisateur", "error");
     }
   };
 
@@ -983,6 +990,7 @@ export default function AdminDashboard() {
                 >
                   <option value="all">Tous les rôles</option>
                   <option value="admin">Administrateurs</option>
+                  <option value="publisher">Rédacteurs</option>
                   <option value="reader">Lecteurs</option>
                 </select>
               </div>
@@ -993,51 +1001,65 @@ export default function AdminDashboard() {
                 </div>
               ) : users.length > 0 ? (
                 <div className="card divide-y divide-gray-200">
-                  {users.map((user) => (
+                  {users.map((member) => (
                     <div
-                      key={user.id}
+                      key={member.id}
                       className="p-4 flex items-center justify-between"
                     >
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-teal-400 to-blue-500 rounded-full flex items-center justify-center text-white font-medium">
-                          {user.username.charAt(0).toUpperCase()}
+                          {member.username.charAt(0).toUpperCase()}
                         </div>
                         <div>
                           <h3 className="h5-title text-gray-900">
-                            {user.username}
+                            {member.username}
                           </h3>
                           <p className="small-text text-gray-600">
-                            @{user.username} • {user.email}
+                            @{member.username} • {member.email}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <span
                           className={`badge ${
-                            user.role === "admin"
+                            member.role === "admin"
                               ? "bg-teal-100 text-teal-800"
                               : "bg-gray-100 text-gray-800"
                           }`}
                         >
-                          {user.role === "admin" ? "Admin" : "Lecteur"}
+                          {ROLE_LABELS[member.role] || member.role}
                         </span>
-                        {user.id !== user.id && (
+                        {member.id !== user.id && (
                           <div className="flex gap-1">
-                            {user.role === "reader" ? (
+                            {member.role !== "admin" && (
                               <button
-                                onClick={() => changeUserRole(user.id, "admin")}
+                                onClick={() =>
+                                  changeUserRole(member.id, "admin")
+                                }
                                 className="p-1 text-green-600 hover:bg-green-50 rounded"
                                 title="Promouvoir en admin"
                               >
                                 <UserCheck className="w-4 h-4" />
                               </button>
-                            ) : (
+                            )}
+                            {member.role !== "publisher" && (
                               <button
                                 onClick={() =>
-                                  changeUserRole(user.id, "reader")
+                                  changeUserRole(member.id, "publisher")
+                                }
+                                className="p-1 text-teal-600 hover:bg-teal-50 rounded"
+                                title="Passer en rédacteur (peut publier des articles)"
+                              >
+                                <PenLine className="w-4 h-4" />
+                              </button>
+                            )}
+                            {member.role !== "reader" && (
+                              <button
+                                onClick={() =>
+                                  changeUserRole(member.id, "reader")
                                 }
                                 className="p-1 text-orange-600 hover:bg-orange-50 rounded"
-                                title="Rétrograder en lecteur"
+                                title="Passer en lecteur"
                               >
                                 <UserX className="w-4 h-4" />
                               </button>

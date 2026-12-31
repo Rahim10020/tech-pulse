@@ -135,6 +135,72 @@ body {
     @apply font-sans text-sm;
   }
 
+  /* Contenu des articles, le même dans l'éditeur et sur la page publique */
+  .article-content {
+    @apply font-sans text-lg text-gray-700 leading-relaxed;
+  }
+
+  .article-content > * + * {
+    @apply mt-4;
+  }
+
+  .article-content h1 {
+    @apply text-3xl font-poppins font-bold text-gray-900 mt-8 mb-4;
+  }
+
+  .article-content h2 {
+    @apply text-2xl font-poppins font-bold text-gray-900 mt-8 mb-3;
+  }
+
+  .article-content h3 {
+    @apply text-xl font-poppins font-bold text-gray-900 mt-6 mb-2;
+  }
+
+  .article-content code {
+    @apply bg-gray-100 px-1 rounded font-mono text-sm;
+  }
+
+  .article-content pre {
+    @apply bg-gray-100 p-4 rounded overflow-x-auto;
+  }
+
+  .article-content pre code {
+    @apply bg-transparent p-0;
+  }
+
+  .article-content blockquote {
+    @apply border-l-4 border-gray-300 pl-4 italic text-gray-600;
+  }
+
+  .article-content ul {
+    @apply list-disc pl-6;
+  }
+
+  .article-content ol {
+    @apply list-decimal pl-6;
+  }
+
+  .article-content li {
+    @apply mb-1;
+  }
+
+  .article-content a {
+    @apply text-teal-600 hover:text-teal-700 underline;
+  }
+
+  .article-content hr {
+    @apply border-gray-200 my-8;
+  }
+
+  .article-content th,
+  .article-content td {
+    @apply border border-gray-200 px-3 py-2 text-left;
+  }
+
+  .article-content img {
+    @apply w-full h-96 object-cover rounded-lg my-6 shadow-sm;
+  }
+
   /* Utility classes pour line-clamp (limitation du nombre de lignes) */
   .line-clamp-1 {
     display: -webkit-box;
