@@ -19,11 +19,14 @@ import {
   CheckCircle,
   AlertTriangle,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
+import { useConfirm } from "@/hooks/useConfirm";
 
 export default function AdminEditArticlePage() {
   const { user, loading } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
   const params = useParams();
   const articleId = params?.id;
 
@@ -235,11 +238,14 @@ export default function AdminEditArticlePage() {
   );
 
   // Gérer la fermeture avec changements non sauvegardés
-  const handleBack = () => {
+  const handleBack = async () => {
     if (hasChanges) {
-      const confirmLeave = window.confirm(
-        "Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?",
-      );
+      const confirmLeave = await confirm({
+        title: "Quitter sans enregistrer",
+        message:
+          "Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?",
+        confirmText: "Quitter",
+      });
       if (!confirmLeave) return;
     }
     router.push(ROUTES.ADMIN_ARTICLES);
@@ -356,18 +362,15 @@ export default function AdminEditArticlePage() {
                 <label className="h6-title text-gray-700 block mb-2">
                   Catégorie
                 </label>
-                <select
+                <Select
+                  label="Catégorie"
                   value={formData.category}
-                  onChange={(e) => handleFormChange("category", e.target.value)}
-                  className="input-field"
-                >
-                  <option value="">Sélectionner une catégorie...</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.slug}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => handleFormChange("category", value)}
+                  options={[
+                    { value: "", label: "Sélectionner une catégorie..." },
+                    ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
+                  ]}
+                />
               </div>
 
               <div>
@@ -608,6 +611,8 @@ export default function AdminEditArticlePage() {
           </div>
         </div>
       </div>
+
+      {confirmDialog}
     </div>
   );
 }

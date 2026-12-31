@@ -30,11 +30,14 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
+import { useConfirm } from "@/hooks/useConfirm";
 
 export default function AdminArticlesPage() {
   const { user, loading } = useAuth();
   const { showToast } = useToast();
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
 
   // États principaux
   const [articles, setArticles] = useState([]);
@@ -202,7 +205,13 @@ export default function AdminArticlesPage() {
   };
 
   const deleteArticle = async (articleId, articleTitle) => {
-    if (!confirm(`Êtes-vous sûr de vouloir supprimer "${articleTitle}" ?`)) {
+    const confirmed = await confirm({
+      title: "Supprimer l'article",
+      message: `Êtes-vous sûr de vouloir supprimer "${articleTitle}" ?`,
+      confirmText: "Supprimer",
+      type: "danger",
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -232,7 +241,12 @@ export default function AdminArticlesPage() {
     const ids = [...selectedArticles];
     if (
       action === "delete" &&
-      !confirm(`Êtes-vous sûr de vouloir supprimer ${ids.length} article(s) ?`)
+      !(await confirm({
+        title: "Supprimer la sélection",
+        message: `Êtes-vous sûr de vouloir supprimer ${ids.length} article(s) ?`,
+        confirmText: "Supprimer",
+        type: "danger",
+      }))
     ) {
       return;
     }
@@ -419,7 +433,7 @@ export default function AdminArticlesPage() {
           <div className="flex flex-col">
             <div className="flex flex-col lg:flex-row">
               {/* Recherche */}
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                   <input
@@ -431,48 +445,53 @@ export default function AdminArticlesPage() {
                   />
                 </div>
                 {/* Filtres */}
-                <select
+                <Select
+                  label="Filtrer par statut"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="special-input-field cursor-pointer"
-                >
-                  <option value="all">Tous les statuts</option>
-                  <option value="published">Publiés</option>
-                  <option value="draft">Brouillons</option>
-                  <option value="featured">En vedette</option>
-                </select>
+                  onChange={setStatusFilter}
+                  className="special-input-field"
+                  wrapperClassName="min-w-[170px]"
+                  options={[
+                    { value: "all", label: "Tous les statuts" },
+                    { value: "published", label: "Publiés" },
+                    { value: "draft", label: "Brouillons" },
+                    { value: "featured", label: "En vedette" },
+                  ]}
+                />
 
-                <select
+                <Select
+                  label="Filtrer par catégorie"
                   value={categoryFilter}
-                  onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="special-input-field cursor-pointer"
-                >
-                  <option value="">Toutes catégories</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.slug}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setCategoryFilter}
+                  className="special-input-field"
+                  wrapperClassName="min-w-[190px]"
+                  options={[
+                    { value: "", label: "Toutes catégories" },
+                    ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
+                  ]}
+                />
 
-                <select
+                <Select
+                  label="Trier les articles"
                   value={`${sortBy}-${sortOrder}`}
-                  onChange={(e) => {
-                    const [field, order] = e.target.value.split("-");
+                  onChange={(value) => {
+                    const [field, order] = value.split("-");
                     setSortBy(field);
                     setSortOrder(order);
                   }}
-                  className="special-input-field cursor-pointer"
-                >
-                  <option value="updatedAt-desc">Modifié récemment</option>
-                  <option value="updatedAt-asc">Modifié anciennement</option>
-                  <option value="publishedAt-desc">Publié récemment</option>
-                  <option value="publishedAt-asc">Publié anciennement</option>
-                  <option value="title-asc">Titre A-Z</option>
-                  <option value="title-desc">Titre Z-A</option>
-                  <option value="views-desc">Plus vus</option>
-                  <option value="views-asc">Moins vus</option>
-                </select>
+                  className="special-input-field"
+                  wrapperClassName="min-w-[210px]"
+                  options={[
+                    { value: "updatedAt-desc", label: "Modifié récemment" },
+                    { value: "updatedAt-asc", label: "Modifié anciennement" },
+                    { value: "publishedAt-desc", label: "Publié récemment" },
+                    { value: "publishedAt-asc", label: "Publié anciennement" },
+                    { value: "title-asc", label: "Titre A-Z" },
+                    { value: "title-desc", label: "Titre Z-A" },
+                    { value: "views-desc", label: "Plus vus" },
+                    { value: "views-asc", label: "Moins vus" },
+                  ]}
+                />
               </div>
             </div>
             {/* Actions de masse */}
@@ -755,6 +774,8 @@ export default function AdminArticlesPage() {
           )}
         </div>
       </div>
+
+      {confirmDialog}
     </div>
   );
 }

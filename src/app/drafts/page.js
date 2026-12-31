@@ -17,7 +17,6 @@ import { useAuth } from "@/context/AuthProvider";
 import { useToast } from "@/context/ToastProvider";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import DraftCard from "@/components/drafts/DraftCard";
-import DraftFilters from "@/components/drafts/DraftFilters";
 import {
   FileText,
   Plus,
@@ -29,11 +28,14 @@ import {
   Trash2,
   Send,
 } from "lucide-react";
+import Select from "@/components/ui/Select";
+import { useConfirm } from "@/hooks/useConfirm";
 
 export default function DraftsPage() {
   const { user, loading } = useAuth();
   const { success, error } = useToast();
   const router = useRouter();
+  const { confirm, confirmDialog } = useConfirm();
 
   const [drafts, setDrafts] = useState([]);
   const [filteredDrafts, setFilteredDrafts] = useState([]);
@@ -159,7 +161,13 @@ export default function DraftsPage() {
 
   // Supprimer un brouillon
   const handleDeleteDraft = async (draftId) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer ce brouillon ?")) {
+    const confirmed = await confirm({
+      title: "Supprimer le brouillon",
+      message: "Êtes-vous sûr de vouloir supprimer ce brouillon ?",
+      confirmText: "Supprimer",
+      type: "danger",
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -190,11 +198,13 @@ export default function DraftsPage() {
     }
 
     if (action === "delete") {
-      if (
-        !confirm(
-          `Êtes-vous sûr de vouloir supprimer ${selectedDrafts.length} brouillon(s) ?`,
-        )
-      ) {
+      const confirmed = await confirm({
+        title: "Supprimer la sélection",
+        message: `Êtes-vous sûr de vouloir supprimer ${selectedDrafts.length} brouillon(s) ?`,
+        confirmText: "Supprimer",
+        type: "danger",
+      });
+      if (!confirmed) {
         return;
       }
 
@@ -289,28 +299,28 @@ export default function DraftsPage() {
 
             {/* Filtres */}
             <div className="flex items-center space-x-4">
-              <select
+              <Select
+                label="Filtrer par catégorie"
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="input-field"
-              >
-                <option value="all">Toutes les catégories</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.slug}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedCategory}
+                wrapperClassName="min-w-[200px]"
+                options={[
+                  { value: "all", label: "Toutes les catégories" },
+                  ...categories.map(({ slug, name }) => ({ value: slug, label: name })),
+                ]}
+              />
 
-              <select
+              <Select
+                label="Trier les brouillons"
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="input-field"
-              >
-                <option value="updated">Dernière modification</option>
-                <option value="created">Date de création</option>
-                <option value="title">Titre A-Z</option>
-              </select>
+                onChange={setSortBy}
+                wrapperClassName="min-w-[210px]"
+                options={[
+                  { value: "updated", label: "Dernière modification" },
+                  { value: "created", label: "Date de création" },
+                  { value: "title", label: "Titre A-Z" },
+                ]}
+              />
             </div>
           </div>
 
@@ -408,6 +418,8 @@ export default function DraftsPage() {
           </div>
         )}
       </div>
+
+      {confirmDialog}
     </div>
   );
 }
