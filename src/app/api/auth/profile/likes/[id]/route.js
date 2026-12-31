@@ -31,6 +31,7 @@ export async function GET(request, { params }) {
     const likes = await prisma.like.findMany({
       where: {
         userId: userId,
+        article: { published: true },
       },
       include: {
         article: {

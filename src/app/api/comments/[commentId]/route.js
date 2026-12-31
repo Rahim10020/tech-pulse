@@ -134,9 +134,6 @@ export async function DELETE(request, { params }) {
     // Vérifier que le commentaire existe
     const existingComment = await prisma.comment.findUnique({
       where: { id: parseInt(commentId) },
-      include: {
-        replies: true,
-      },
     });
 
     if (!existingComment) {
@@ -154,9 +151,12 @@ export async function DELETE(request, { params }) {
       );
     }
 
-    // Supprimer le commentaire (et ses réponses en cascade grâce au schema Prisma)
-    await prisma.comment.delete({
-      where: { id: parseInt(commentId) },
+    // Supprimer le commentaire avec ses réponses, sinon elles
+    // réapparaîtraient comme des commentaires principaux
+    await prisma.comment.deleteMany({
+      where: {
+        OR: [{ parentId: existingComment.id }, { id: existingComment.id }],
+      },
     });
 
     return NextResponse.json({

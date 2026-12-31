@@ -2,7 +2,10 @@
 import { SignJWT, jwtVerify } from "jose";
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
+import { getUserByEmail, normalizeEmail } from "@/lib/auth-db";
+import { generateUsernameFromEmail } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
+import { getSiteSettings } from "@/lib/site-settings";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
@@ -174,7 +177,7 @@ export function withAuth(handler) {
 }
 
 // NextAuth configuration
-export const authOptions = {
+const authOptions = {
   providers: [
     // Only include Google provider if credentials are properly configured
     ...(process.env.GOOGLE_CLIENT_ID &&
@@ -193,6 +196,9 @@ export const authOptions = {
     async signIn({ user, account, profile }) {
       if (account.provider === "google") {
         try {
+          // Google doit avoir vérifié l'adresse avant de la relier à un compte
+          if (!profile.email || !profile.email_verified) return false;
+
           // Check if user exists with this Google ID
           let existingUser = await prisma.user.findUnique({
             where: { googleId: profile.sub },
@@ -200,9 +206,7 @@ export const authOptions = {
 
           if (!existingUser) {
             // Check if user exists with this email
-            existingUser = await prisma.user.findUnique({
-              where: { email: profile.email },
-            });
+            existingUser = await getUserByEmail(profile.email);
 
             if (existingUser) {
               // Link Google account to existing user
@@ -211,18 +215,18 @@ export const authOptions = {
                 data: {
                   googleId: profile.sub,
                   provider: "google",
-                  avatar: profile.picture || existingUser.avatar,
+                  avatar: existingUser.avatar || profile.picture,
                 },
               });
             } else {
+              const { allowRegistration } = await getSiteSettings();
+              if (!allowRegistration) return false;
+
               // Create new user
-              const username =
-                profile.email.split("@")[0] +
-                Math.random().toString(36).substring(2, 8);
               existingUser = await prisma.user.create({
                 data: {
-                  username: username,
-                  email: profile.email,
+                  username: generateUsernameFromEmail(profile.email),
+                  email: normalizeEmail(profile.email),
                   googleId: profile.sub,
                   provider: "google",
                   avatar: profile.picture,
@@ -264,6 +268,7 @@ export const authOptions = {
     strategy: "jwt",
   },
   secret: JWT_SECRET,
+  trustHost: true,
 };
 
-export default NextAuth(authOptions);
+export const { handlers, auth } = NextAuth(authOptions);

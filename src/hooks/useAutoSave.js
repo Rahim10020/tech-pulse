@@ -63,9 +63,13 @@ export function useAutoSave(formData, options = {}) {
   }, [minLength, hasDataChanged]);
 
   // Fonction de sauvegarde avec gestion d'état améliorée
-  const performSave = useCallback(async (data) => {
-    // Vérifier si on doit sauvegarder
-    if (!shouldSave(data)) {
+  const performSave = useCallback(async (data, { force = false } = {}) => {
+    // Vérifier si on doit sauvegarder. Une sauvegarde demandée par
+    // l'utilisateur ignore la longueur minimale.
+    if (force && !hasDataChanged(data)) {
+      return { success: true, unchanged: true };
+    }
+    if (!force && !shouldSave(data)) {
       return false;
     }
 
@@ -109,7 +113,7 @@ export function useAutoSave(formData, options = {}) {
     } finally {
       setIsSaving(false);
     }
-  }, [shouldSave, isSaving, onSave, onError, error]);
+  }, [shouldSave, hasDataChanged, isSaving, onSave, onError, error]);
 
   // Fonction de sauvegarde avec debounce
   const debouncedSave = useCallback(
@@ -171,7 +175,7 @@ export function useAutoSave(formData, options = {}) {
     }
 
     // Effectuer la sauvegarde immédiatement
-    return await performSave(formData);
+    return await performSave(formData, { force: true });
   }, [formData, performSave]);
 
   return {

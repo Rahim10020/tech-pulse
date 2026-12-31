@@ -283,9 +283,15 @@ export default function ProfileForm({
         <div className="flex justify-end mt-6">
           <button
             type="button"
-            onClick={() => {
-              if (validatePasswordForm() && onPasswordChange) {
-                onPasswordChange(passwordData);
+            onClick={async () => {
+              if (!validatePasswordForm() || !onPasswordChange) return;
+              const changed = await onPasswordChange(passwordData);
+              if (changed) {
+                setPasswordData({
+                  currentPassword: "",
+                  newPassword: "",
+                  confirmPassword: "",
+                });
               }
             }}
             disabled={isLoading}

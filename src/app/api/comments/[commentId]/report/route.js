@@ -3,12 +3,13 @@
 // ==========================================
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
+import { getUserById } from "@/lib/auth-db";
 import { prisma } from "@/lib/prisma";
 
 // POST - Signaler un commentaire
 export async function POST(request, { params }) {
   try {
-    const { commentId } = params;
+    const { commentId } = await params;
     const token = request.cookies.get("token")?.value;
 
     if (!token) {
@@ -48,20 +49,30 @@ export async function POST(request, { params }) {
       );
     }
 
-    // Pour cette implémentation simple, on log le signalement
-    // Dans un système complet, vous créeriez un modèle Report
-    console.log("SIGNALEMENT DE COMMENTAIRE:", {
-      reportedBy: decoded.userId,
-      reportedUser: comment.author.username,
-      commentId: commentId,
-      commentContent: comment.content.substring(0, 100),
-      articleTitle: comment.article.title,
-      articleSlug: comment.article.slug,
-      timestamp: new Date().toISOString(),
+    // Le signalement arrive dans les messages de contact du tableau de bord
+    const reporter = await getUserById(decoded.userId);
+    if (!reporter) {
+      return NextResponse.json({ error: "Token invalide" }, { status: 401 });
+    }
+
+    const subject = `Commentaire signalé n° ${comment.id}`;
+    const alreadyReported = await prisma.contact.findFirst({
+      where: { email: reporter.email, subject },
     });
 
-    // Optionnel: envoyer un email aux modérateurs
-    // await sendModerationEmail({...})
+    if (!alreadyReported) {
+      await prisma.contact.create({
+        data: {
+          name: reporter.username,
+          email: reporter.email,
+          subject,
+          message:
+            `Article : ${comment.article.title} (/articles/${comment.article.slug})\n` +
+            `Auteur du commentaire : ${comment.author.username}\n\n` +
+            comment.content,
+        },
+      });
+    }
 
     return NextResponse.json({
       success: true,

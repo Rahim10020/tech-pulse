@@ -84,10 +84,8 @@ Visit the deployed application on Vercel: [PixelPulse Blog](https://pixelpulse-b
 3. Create a local environment file:
 
    ```bash
-   cp .env.example .env.local
+   cp .env.example .env
    ```
-
-   If `.env.example` is not available in your checkout, create `.env.local` and configure the variables required by the Prisma, authentication, storage, and email integrations.
 
 4. Configure the database connection and application secrets.
 
@@ -118,17 +116,18 @@ The exact variables depend on the enabled integrations. Typical configuration in
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string used by Prisma |
-| `AUTH_SECRET` or `NEXTAUTH_SECRET` | Secret used to sign authentication data |
-| `AUTH_URL` or `NEXTAUTH_URL` | Base URL of the application |
+| `JWT_SECRET` | Secret used to sign sessions, 64 characters or more (`npm run generate-jwt`) |
+| `JWT_EXPIRES_IN` | Optional session length (`7d` by default) |
+| `NEXTAUTH_URL` | Base URL of the application |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google sign-in (the button is hidden without them). Declare `<site URL>/api/auth/callback/google` as the redirect URI |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token for media uploads |
 | `SMTP_HOST` | SMTP server hostname |
 | `SMTP_PORT` | SMTP server port |
 | `SMTP_USER` | SMTP username |
-| `SMTP_PASSWORD` | SMTP password |
+| `SMTP_PASS` | SMTP password |
 | `EMAIL_FROM` | Sender address for application emails |
-| `NEXT_PUBLIC_VERCEL_ANALYTICS_ID` | Optional analytics configuration |
 
-Never commit `.env.local`, database credentials, authentication secrets, or storage tokens. Review the environment variable usage in the application before deploying.
+Never commit `.env`, database credentials, authentication secrets, or storage tokens. Review the environment variable usage in the application before deploying.
 
 ## Available scripts
 

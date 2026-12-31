@@ -2,7 +2,25 @@
 import { NextResponse } from "next/server";
 import { withAuth } from "@/lib/api-auth";
 import { PERMISSIONS, isAdmin } from "@/lib/auth-roles";
-import { publishDraft, updateDraft, deleteDraft } from "@/lib/articles";
+import {
+  getDraftById,
+  publishDraft,
+  updateDraft,
+  deleteDraft,
+} from "@/lib/articles";
+
+async function getDraftHandler(request, { params }) {
+  const { id } = await params;
+  const draft = await getDraftById(parseInt(id), request.user.id);
+
+  if (!draft) {
+    return NextResponse.json(
+      { error: "Brouillon non trouvé" },
+      { status: 404 },
+    );
+  }
+  return NextResponse.json({ success: true, draft });
+}
 
 async function updateDraftHandler(request, { params }) {
   try {
@@ -10,7 +28,18 @@ async function updateDraftHandler(request, { params }) {
     const { id } = await params;
     const draftId = parseInt(id);
 
+    // Seul un admin peut mettre un article en vedette
+    if (!isAdmin(request.user)) delete updateData.featured;
+
     if (action === "publish") {
+      // Enregistrer d'abord les dernières modifications de l'éditeur
+      if (updateData.content !== undefined) {
+        const saved = await updateDraft(draftId, request.user.id, updateData);
+        if (!saved.success) {
+          return NextResponse.json({ error: saved.error }, { status: 400 });
+        }
+      }
+
       // Publier le brouillon
       const result = await publishDraft(draftId, request.user.id);
 
@@ -24,9 +53,6 @@ async function updateDraftHandler(request, { params }) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }
     } else {
-      // Seul un admin peut mettre un article en vedette
-      if (!isAdmin(request.user)) delete updateData.featured;
-
       // Mise à jour du brouillon
       const result = await updateDraft(draftId, request.user.id, updateData);
 
@@ -72,6 +98,7 @@ async function deleteDraftHandler(request, { params }) {
   }
 }
 
+export const GET = withAuth(getDraftHandler);
 export const PUT = withAuth(updateDraftHandler, {
   permission: PERMISSIONS.CREATE_ARTICLE,
 });

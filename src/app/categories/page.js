@@ -70,9 +70,9 @@ export default function CategoriesPage() {
     <div className="min-h-screen bg-gray-50">
       <div className="container-sm py-6">
         <div className="mb-8">
-          <h1 className="h2-title text-gray-900 mb-4">Categories</h1>
+          <h1 className="h2-title text-gray-900 mb-4">Catégories</h1>
           <p className="body-text text-gray-600">
-            Explore our articles by area of technology expertise.
+            Explorez nos articles par domaine technologique.
           </p>
         </div>
 

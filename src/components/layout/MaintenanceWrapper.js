@@ -6,7 +6,6 @@ import { ROUTES } from "@/lib/routes";
 import { useSettings } from "@/hooks/useSettings";
 import { useAuth } from "@/context/AuthProvider";
 import { isAdmin } from "@/lib/auth-roles";
-import { LoadingSpinner } from "@/components/ui";
 
 export default function MaintenanceWrapper({ children }) {
   const { settings, loading } = useSettings();
@@ -44,14 +43,8 @@ export default function MaintenanceWrapper({ children }) {
     router,
   ]);
 
-  // Afficher un loader pendant le chargement des paramètres
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <LoadingSpinner />
-      </div>
-    );
-  }
+  // Pendant le chargement des paramètres, le contenu reste affiché : sans lui,
+  // les moteurs de recherche ne verraient qu'une page vide
 
   // Si mode maintenance et utilisateur non admin, afficher la page de maintenance
   if (settings.maintenanceMode && isNonAdminUser && !isBypassMaintenanceRoute) {

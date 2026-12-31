@@ -27,7 +27,6 @@ export const ROUTES = {
   ADMIN_DASHBOARD: "/admin/dashboard",
   ADMIN_ARTICLES: "/admin/articles",
   ADMIN_CATEGORIES: "/admin/categories",
-  ADMIN_MANAGE_USERS: "/admin/manage-users",
 
   // Other routes
   MAINTENANCE: "/maintenance",

@@ -63,6 +63,7 @@ export default function AdminArticlesPage() {
   const [selectedArticles, setSelectedArticles] = useState(new Set());
   const [showFilters, setShowFilters] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
+  const [bulkLoading, setBulkLoading] = useState(false);
 
   // Redirection si non admin
   useEffect(() => {
@@ -78,7 +79,7 @@ export default function AdminArticlesPage() {
         const response = await fetch("/api/categories?type=all");
         if (response.ok) {
           const data = await response.json();
-          setCategories(Array.isArray(data) ? data : []);
+          setCategories(data.categories || []);
         }
       } catch (error) {
         console.error("Error loading categories:", error);
@@ -224,6 +225,60 @@ export default function AdminArticlesPage() {
     } finally {
       setActionLoading(null);
     }
+  };
+
+  // Appliquer une action à tous les articles sélectionnés
+  const runBulkAction = async (action) => {
+    const ids = [...selectedArticles];
+    if (
+      action === "delete" &&
+      !confirm(`Êtes-vous sûr de vouloir supprimer ${ids.length} article(s) ?`)
+    ) {
+      return;
+    }
+
+    setBulkLoading(true);
+    const results = await Promise.all(
+      ids.map(async (id) => {
+        try {
+          const response = await fetch(`/api/admin/articles/${id}`, {
+            method: action === "delete" ? "DELETE" : "PUT",
+            credentials: "include",
+            ...(action !== "delete" && {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ published: action === "publish" }),
+            }),
+          });
+          return response.ok;
+        } catch {
+          return false;
+        }
+      }),
+    );
+    setBulkLoading(false);
+
+    const done = results.filter(Boolean).length;
+    if (done > 0) {
+      showToast(
+        action === "delete"
+          ? `${done} article(s) supprimé(s)`
+          : `${done} article(s) mis à jour`,
+        "success",
+      );
+    }
+    if (done < ids.length) {
+      showToast(
+        `${ids.length - done} article(s) non modifié(s)` +
+          (action === "publish"
+            ? " : une catégorie est requise pour publier"
+            : ""),
+        "error",
+      );
+    }
+
+    // Garder sélectionnés les articles qui n'ont pas pu être modifiés
+    setSelectedArticles(new Set(ids.filter((_, index) => !results[index])));
+    loadArticles();
   };
 
   // Gestion de la sélection multiple
@@ -427,13 +482,25 @@ export default function AdminArticlesPage() {
                   {selectedArticles.size} article(s) sélectionné(s)
                 </p>
                 <div className="flex gap-2">
-                  <button className="btn-secondary text-sm">
+                  <button
+                    onClick={() => runBulkAction("publish")}
+                    disabled={bulkLoading}
+                    className="btn-secondary text-sm disabled:opacity-50"
+                  >
                     Publier la sélection
                   </button>
-                  <button className="btn-secondary text-sm">
+                  <button
+                    onClick={() => runBulkAction("draft")}
+                    disabled={bulkLoading}
+                    className="btn-secondary text-sm disabled:opacity-50"
+                  >
                     Mettre en brouillon
                   </button>
-                  <button className="btn-secondary text-sm text-red-600">
+                  <button
+                    onClick={() => runBulkAction("delete")}
+                    disabled={bulkLoading}
+                    className="btn-secondary text-sm text-red-600 disabled:opacity-50"
+                  >
                     Supprimer la sélection
                   </button>
                 </div>
@@ -561,6 +628,25 @@ export default function AdminArticlesPage() {
                             >
                               <Edit className="w-4 h-4" />
                             </button>
+
+                            {article.published && (
+                              <button
+                                onClick={() =>
+                                  toggleFeatured(article.id, article.featured)
+                                }
+                                disabled={actionLoading === article.id}
+                                className="p-2 text-gray-400 hover:text-yellow-500 rounded-lg hover:bg-gray-100"
+                                title={
+                                  article.featured
+                                    ? "Retirer des vedettes"
+                                    : "Mettre en vedette"
+                                }
+                              >
+                                <Star
+                                  className={`w-4 h-4 ${article.featured ? "fill-current text-yellow-500" : ""}`}
+                                />
+                              </button>
+                            )}
 
                             <button
                               onClick={() =>

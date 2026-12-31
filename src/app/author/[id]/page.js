@@ -3,32 +3,20 @@
  * Displays detailed information about a specific author including their articles and bio.
  * Supports both username and ID-based routing.
  */
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import AuthorProfile from "@/components/articles/AuthorProfile";
+import { getAuthorById, getAuthorProfile } from "@/lib/authors";
 
-// Fonction pour récupérer l'auteur via API (côté serveur)
-async function getAuthorData(identifier) {
-  try {
-    // Essayer d'abord par username, puis par ID si c'est un nombre
-    const isNumeric = !isNaN(identifier);
-    const endpoint = isNumeric
-      ? `/api/authors?type=single&id=${identifier}`
-      : `/api/authors?type=single&username=${identifier}`;
+// Essayer d'abord par nom d'utilisateur, puis par ID si c'est un nombre
+const getAuthorData = cache(async (identifier) => {
+  const username = decodeURIComponent(identifier);
+  const author = await getAuthorProfile(username);
+  if (author || !/^\d+$/.test(username)) return author;
 
-    const response = await fetch(
-      `${process.env.NEXTAUTH_URL || "http://localhost:3000"}${endpoint}`,
-    );
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error("Error fetching author:", error);
-    return null;
-  }
-}
+  const authorById = await getAuthorById(username);
+  return authorById ? getAuthorProfile(authorById.username) : null;
+});
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
@@ -36,7 +24,7 @@ export async function generateMetadata({ params }) {
 
   if (!author) {
     return {
-      title: "Author not found - pixelpulse",
+      title: "Auteur non trouvé - pixelpulse",
     };
   }
 

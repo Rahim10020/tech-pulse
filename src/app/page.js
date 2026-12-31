@@ -1,47 +1,20 @@
 /**
  * Home page component for Tech Pulse.
  * Displays featured articles, search functionality, and navigation.
- * Fetches and shows recent articles from the API.
+ * Reads the recent articles on the server.
  */
-"use client";
-
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ROUTES } from "@/lib/routes";
 import Footer from "@/components/layout/Footer";
 import ArticleCard from "@/components/articles/ArticleCard";
 import HeroSection from "@/components/home/HeroSection";
-import { LoadingSpinner } from "@/components/ui";
+import { getRecentArticles } from "@/lib/articles";
 
-export default function HomePage() {
-  const [recentArticles, setRecentArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
+// Les derniers articles sont lus à chaque visite
+export const dynamic = "force-dynamic";
 
-  useEffect(() => {
-    async function fetchArticles() {
-      try {
-        const response = await fetch("/api/articles?type=recent&limit=3");
-        const data = await response.json();
-        setRecentArticles(data.articles || []);
-      } catch (error) {
-        console.error("Error fetching articles:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchArticles();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="text-center">
-          <LoadingSpinner />
-        </div>
-      </div>
-    );
-  }
+export default async function HomePage() {
+  const recentArticles = await getRecentArticles(3);
 
   return (
     <div className="min-h-screen bg-gray-50">

@@ -109,6 +109,7 @@ export async function getArticleBySlug(slug, userId = null) {
           },
         },
         comments: {
+          where: { parentId: null }, // Les réponses sont dans "replies"
           include: {
             author: {
               select: {
@@ -654,6 +655,7 @@ export async function createDraft(draftData) {
       description = "",
       category,
       readTime,
+      imageUrl,
       authorId,
     } = draftData;
 
@@ -697,6 +699,7 @@ export async function createDraft(draftData) {
         content: content.trim(),
         description: description.trim() || null,
         readTime: readTime || null,
+        imageUrl: safeImageUrl(imageUrl),
         featured: false,
         published: false, // Brouillon = non publié
         // publishedAt prendra la valeur par défaut (now()) mais sera ignorée car published=false
@@ -873,6 +876,18 @@ export async function getDraftsByAuthor(authorId, limit = 10) {
   }
 }
 
+// Récupérer un brouillon pour le modifier (réservé à son auteur)
+export async function getDraftById(draftId, authorId) {
+  if (!Number.isInteger(draftId)) return null;
+
+  const draft = await prisma.article.findFirst({
+    where: { id: draftId, authorId, published: false },
+    include: { category: { select: { name: true, slug: true } } },
+  });
+
+  return draft && { ...draft, content: sanitizeArticleHtml(draft.content) };
+}
+
 // **FONCTION CORRIGÉE - Publier un brouillon**
 export async function publishDraft(articleId, authorId) {
   try {
@@ -1032,8 +1047,15 @@ export async function updateDraft(articleId, authorId, updateData) {
 // **FONCTION CORRIGÉE - Mettre à jour ou créer un brouillon (pour auto-save)**
 export async function updateOrCreateDraft(draftData, existingDraftId = null) {
   try {
-    const { title, content, description, category, readTime, authorId } =
-      draftData;
+    const {
+      title,
+      content,
+      description,
+      category,
+      readTime,
+      imageUrl,
+      authorId,
+    } = draftData;
 
     // Si on a un brouillon existant, le mettre à jour
     if (existingDraftId) {
@@ -1043,6 +1065,7 @@ export async function updateOrCreateDraft(draftData, existingDraftId = null) {
         description,
         category,
         readTime,
+        imageUrl,
       });
     } else {
       // Créer un nouveau brouillon
@@ -1052,6 +1075,7 @@ export async function updateOrCreateDraft(draftData, existingDraftId = null) {
         description,
         category,
         readTime,
+        imageUrl,
         authorId,
       });
 

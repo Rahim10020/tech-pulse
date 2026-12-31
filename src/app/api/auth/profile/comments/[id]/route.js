@@ -31,6 +31,7 @@ export async function GET(request, { params }) {
     const comments = await prisma.comment.findMany({
       where: {
         authorId: userId,
+        article: { published: true },
         parentId: null, // Seulement les commentaires principaux
       },
       include: {

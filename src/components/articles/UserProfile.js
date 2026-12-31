@@ -31,7 +31,7 @@ import {
  */
 export default function UserProfile({ user, articles }) {
   const [activeTab, setActiveTab] = useState("articles");
-  const { currentUser, logout } = useAuth();
+  const { user: currentUser, logout } = useAuth();
   const [userComments, setUserComments] = useState([]);
   const [userLikes, setUserLikes] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -394,6 +394,7 @@ export default function UserProfile({ user, articles }) {
                               alt={article.title}
                               width={96}
                               height={96}
+                              unoptimized
                               className="w-full h-full object-cover"
                             />
                           ) : (
@@ -444,13 +445,13 @@ export default function UserProfile({ user, articles }) {
                       <div className="flex items-start space-x-4">
                         <div className="w-10 h-10 bg-gradient-to-br from-orange-400 to-pink-400 rounded-full flex items-center justify-center flex-shrink-0">
                           <span className="text-white font-medium text-sm">
-                            {comment.author?.username?.charAt(0) || "U"}
+                            {user.username.charAt(0).toUpperCase()}
                           </span>
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center space-x-2 mb-2">
                             <span className="h5-title text-gray-900">
-                              {comment.author?.username || "Utilisateur"}
+                              {user.username}
                             </span>
                             <span className="small-text text-gray-500">
                               {new Date(comment.createdAt).toLocaleDateString(
